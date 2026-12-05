@@ -1,0 +1,81 @@
+# Gemelo digital del río Kent en Kendal
+
+Proyecto final de Empresa Inteligente y Gemelos Digitales (UIE, curso 2026-2027). Autor: Álvaro Pérez Otero.
+
+El gemelo vigila el tramo urbano del río Kent en Kendal (Cumbria, Reino Unido) con los datos en tiempo real que publica la Environment Agency: nivel en Victoria Bridge, nivel en tres estaciones aguas arriba (Bowston, Sprint Mill y Mint Bridge) y lluvia en tres pluviómetros. Prevé el nivel en Victoria Bridge a una y dos horas y recomienda al técnico de guardia qué hacer. El técnico acepta o rechaza la recomendación desde la interfaz, y su respuesta vuelve al gemelo.
+
+Datos: Environment Agency, *real-time flood-monitoring API*, Open Government Licence v3.0. Previsión de lluvia: Open-Meteo (CC BY 4.0). Los umbrales y el protocolo de actuación son supuestos del proyecto y no los oficiales de la Environment Agency.
+
+## Qué hace falta
+
+- Docker Desktop (Windows o macOS) o Docker Engine con el plugin compose (Linux).
+- Conexión a Internet: la primera vez para construir la imagen y, siempre, para leer la API.
+- Puertos libres en la máquina: 8000, 8001, 3000, 1883 y 8086. El entorno de ensayo usa 8100, 8101, 3100, 1983 y 8186.
+
+## Arranque, parada y operación
+
+En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` con las mismas órdenes.
+
+| Orden | Qué hace |
+|---|---|
+| `.\gemelo.ps1 arrancar` | Crea `.env` si no existe, construye la imagen y levanta todo en orden: bus y bases de datos, conectores y backend, interfaz |
+| `.\gemelo.ps1 estado` | Lista los contenedores y su salud |
+| `.\gemelo.ps1 parar` | Parada ordenada en sentido inverso: interfaz, backend, plataforma |
+| `.\gemelo.ps1 logs [servicio]` | Registro centralizado (todos o uno) |
+| `.\gemelo.ps1 calibrar [versión]` | Calibra y valida MOD-001 y MOD-002 con el historian y reinicia el servicio de modelos |
+| `.\gemelo.ps1 pruebas` | Ejecuta las pruebas automatizadas dentro del contenedor |
+| `.\gemelo.ps1 copia` | Copia de seguridad en `copias/<fecha>`: InfluxDB, lago, registros y repositorio de modelos |
+| `.\gemelo.ps1 restaurar copias\<fecha>` | Restaura una copia |
+| `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
+| `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce `datos_muestra/` acelerado 60 veces, con volúmenes y puertos propios |
+
+Si PowerShell no deja ejecutar el script: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 arrancar`.
+
+La primera vez, el conector rellena los últimos 28 días de histórico (es lo que guarda la API). Tarda uno o dos minutos. Después consulta la API cada dos minutos y solo pide lo que le falta.
+
+## Accesos
+
+| Dirección | Qué es |
+|---|---|
+| http://localhost:8000 | Punto único de acceso: operación, maqueta 3D, alertas y administración |
+| http://localhost:3000 | Cuadro de mando en Grafana (lectura anónima) |
+| http://localhost:8001/docs | API del servicio de modelos (entradas, salidas y parámetros de cada modelo) |
+
+Usuarios de demostración de la interfaz (cámbialos con `python scripts/crear_usuario.py <nombre> <rol> <clave>`):
+
+| Usuario | Rol | Clave |
+|---|---|---|
+| admin | administrador | admin-kent |
+| guardia | operador | guardia-kent |
+| consulta | usuario | consulta-kent |
+
+## Estructura del repositorio
+
+```
+config/catalogo_tags.json     catálogo de señales: fuente única para conector, maqueta y documentación
+comun/                        V/Q/K, catálogo y utilidades (MQTT, InfluxDB, alertas, parada limpia)
+conectores/                   un conector por sistema externo: Environment Agency y Open-Meteo
+historian/                    del bus a InfluxDB, con V, Q, K y marca de ensayo
+modelos/                      MOD-001 a MOD-004, calibración, servicio y repositorio versionado
+servicios/                    alertas, recomendación, maqueta, salud, auditoría e interfaz web
+maqueta/                      estructura jerárquica, generador y modelo glTF
+grafana/                      fuente de datos y cuadro de mando aprovisionados
+mosquitto/                    broker con usuarios y lista blanca de escritura por servicio
+pruebas/                      pruebas automatizadas (pytest)
+docs/                         figuras y verificación requisito a requisito
+docker-compose.yml            producción
+docker-compose.dev.yml        superposición para el entorno de ensayo
+```
+
+## Copia de seguridad y restauración
+
+`.\gemelo.ps1 copia` deja en `copias/AAAAMMDD_HHMMSS/` la copia portable de InfluxDB, el lago comprimido, los registros de auditoría y alertas, y el repositorio de modelos. Para restaurar en esta máquina o en otra, con el gemelo arrancado: `.\gemelo.ps1 restaurar copias\AAAAMMDD_HHMMSS`. La restauración borra la base de datos `kent` y la sustituye por la de la copia.
+
+## Si algo falla
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| La interfaz dice SIN DATOS | El conector aún está rellenando o el modelo no está calibrado | Esperar dos minutos; `.\gemelo.ps1 logs conector-ea`; calibrar |
+| Alerta «Sin comunicación con la estación…» | La API no responde para esa estación | El gemelo sigue con la variante reducida del modelo; si es general, usar el entorno de ensayo |
+| El visor 3D sale en blanco | Sin acceso a cdn.jsdelivr.net | Aparece un plano 2D de respaldo con la misma información |
+| `port is already allocated` | Otro programa usa el puerto | Cambiar el puerto en `.env` |

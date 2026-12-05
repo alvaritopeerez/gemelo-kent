@@ -1,0 +1,15 @@
+# Entorno de DESARROLLO / ENSAYO. Se superpone al fichero principal:
+#   docker compose -p kent-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d
+# Diferencias con producción:
+#   - el conector reproduce datos reales ya guardados (datos_muestra/) en
+#     lugar de consultar la API, acelerados FACTOR_REPRODUCCION veces;
+#   - volúmenes propios (otro nombre de proyecto), así que no se mezcla
+#     nada con el histórico de producción;
+#   - puertos distintos para poder tener los dos entornos a la vez.
+services:
+  conector-ea:
+    environment:
+      MODO_CONECTOR: reproduccion
+  conector-openmeteo:
+    environment:
+      MODO_CONECTOR: reproduccion

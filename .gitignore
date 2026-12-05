@@ -1,0 +1,9 @@
+.env
+.env.dev
+lago/*
+!lago/.gitkeep
+copias/
+registros/
+__pycache__/
+*.pyc
+.pytest_cache/

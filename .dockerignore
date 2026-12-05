@@ -1,0 +1,9 @@
+.git
+lago
+copias
+registros
+datos_muestra
+docs
+*.pyc
+__pycache__
+.env

@@ -1,0 +1,163 @@
+# Gemelo digital del río Kent en Kendal: sistema completo con un solo comando.
+#   docker compose up -d --build
+# El orden de arranque es el de la guía (4.4.4): primero bus y bases de
+# datos, luego conectores y backend, y por último la interfaz. Cada servicio
+# espera a que el anterior esté sano (healthcheck) antes de arrancar.
+
+name: ${COMPOSE_PROJECT_NAME:-kent}
+
+x-python: &python
+  build: .
+  image: gemelo-kent-py:1.0
+  restart: unless-stopped
+  env_file: .env
+  environment: &entorno
+    MQTT_HOST: mosquitto
+    INFLUX_URL: http://influxdb:8086
+    INFLUX_DB: kent
+    INFLUX_USER: ${INFLUX_USER}
+    INFLUX_PASS: ${INFLUX_PASS}
+    ALERTAS_URL: http://servicios:8000/api/alertas
+    LAGO: /lago
+    REGISTROS: /registros
+  depends_on: &dependencias
+    mosquitto: { condition: service_healthy }
+    influxdb: { condition: service_healthy }
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+
+services:
+  # ---------------------------------------------------------- plataforma
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
+    env_file: .env
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/entrypoint.sh:ro
+      - mosquitto-datos:/mosquitto/data
+    ports: ["127.0.0.1:${PUERTO_MQTT:-1883}:1883"]
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -u admin -P \"$$MQTT_PASS_ADMIN\" -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  influxdb:
+    image: influxdb:1.8.10
+    restart: unless-stopped
+    environment:
+      INFLUXDB_DB: kent
+      INFLUXDB_HTTP_AUTH_ENABLED: "true"
+      INFLUXDB_ADMIN_USER: ${INFLUX_ADMIN_USER}
+      INFLUXDB_ADMIN_PASSWORD: ${INFLUX_ADMIN_PASS}
+      INFLUXDB_USER: ${INFLUX_USER}
+      INFLUXDB_USER_PASSWORD: ${INFLUX_PASS}
+      INFLUXDB_READ_USER: ${INFLUX_READ_USER}
+      INFLUXDB_READ_USER_PASSWORD: ${INFLUX_READ_PASS}
+      INFLUXDB_REPORTING_DISABLED: "true"
+    volumes:
+      - influx-datos:/var/lib/influxdb
+      - ./copias:/copias
+    ports: ["127.0.0.1:${PUERTO_INFLUX:-8086}:8086"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8086/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # ---------------------------------------------------------- conectores
+  conector-ea:
+    <<: *python
+    command: ["python", "conectores/conector_ea.py"]
+    environment:
+      <<: *entorno
+      SERVICIO: conector-ea
+      MODO_CONECTOR: ${MODO_CONECTOR:-vivo}
+      FACTOR_REPRODUCCION: ${FACTOR_REPRODUCCION:-60}
+      DATOS_MUESTRA: /datos_muestra
+    volumes:
+      - lago:/lago
+      - ./datos_muestra:/datos_muestra:ro
+
+  conector-openmeteo:
+    <<: *python
+    command: ["python", "conectores/conector_openmeteo.py"]
+    environment:
+      <<: *entorno
+      SERVICIO: conector-openmeteo
+      MODO_CONECTOR: ${MODO_CONECTOR:-vivo}
+    volumes:
+      - lago:/lago
+
+  # ---------------------------------------------------------- backend
+  historian:
+    <<: *python
+    command: ["python", "historian/historian.py"]
+    environment:
+      <<: *entorno
+      SERVICIO: historian
+
+  modelos:
+    <<: *python
+    command: ["python", "modelos/servicio.py"]
+    environment:
+      <<: *entorno
+      SERVICIO: modelos
+    volumes:
+      - ./modelos/repositorio:/app/modelos/repositorio
+      - ./modelos/resultados:/app/modelos/resultados
+      - lago:/lago:ro
+    ports: ["127.0.0.1:${PUERTO_MODELOS:-8001}:8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/salud')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------- servicios e interfaz
+  servicios:
+    <<: *python
+    command: ["uvicorn", "servicios.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *entorno
+      SERVICIO: servicios
+    volumes:
+      - registros:/registros
+    ports: ["127.0.0.1:${PUERTO_WEB:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, urllib.error\ntry: urllib.request.urlopen('http://localhost:8000/web/estilo.css')\nexcept urllib.error.HTTPError: pass"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    restart: unless-stopped
+    depends_on:
+      influxdb: { condition: service_healthy }
+      servicios: { condition: service_healthy }
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASS}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/kent.json
+      INFLUX_READ_USER: ${INFLUX_READ_USER}
+      INFLUX_READ_PASS: ${INFLUX_READ_PASS}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-datos:/var/lib/grafana
+    ports: ["127.0.0.1:${PUERTO_GRAFANA:-3000}:3000"]
+
+volumes:
+  mosquitto-datos:
+  influx-datos:
+  grafana-datos:
+  lago:
+  registros:

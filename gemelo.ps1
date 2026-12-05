@@ -1,0 +1,82 @@
+# Punto único de mando del gemelo en Windows (PowerShell).
+#   .\gemelo.ps1 arrancar        levanta producción (datos en vivo de la EA)
+#   .\gemelo.ps1 estado          servicios y su salud
+#   .\gemelo.ps1 parar           parada ordenada: interfaz, backend, plataforma
+#   .\gemelo.ps1 calibrar        calibra y valida MOD-001 y MOD-002 con el historian
+#   .\gemelo.ps1 pruebas         pruebas automatizadas
+#   .\gemelo.ps1 copia           copia de seguridad (InfluxDB, lago, registros)
+#   .\gemelo.ps1 restaurar <carpeta>   restaura una copia
+#   .\gemelo.ps1 muestra         guarda los datos reales del lago en datos_muestra
+#   .\gemelo.ps1 ensayo-arrancar entorno de ensayo (reproduce datos_muestra)
+#   .\gemelo.ps1 ensayo-parar
+#   .\gemelo.ps1 logs [servicio]
+# Si PowerShell no deja ejecutar scripts:  powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 arrancar
+param([Parameter(Position = 0)][string]$orden = "ayuda", [Parameter(Position = 1)][string]$arg = "")
+$ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot
+
+function Preparar-Env {
+  if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "Creado .env a partir de .env.example" }
+  if (-not (Test-Path .env.dev)) { Copy-Item .env.dev.example .env.dev }
+  New-Item -ItemType Directory -Force -Path copias, datos_muestra | Out-Null
+}
+function Leer-Env($clave) { (Get-Content .env | Where-Object { $_ -match "^$clave=" }) -replace "^$clave=", "" }
+$DEV = @("-p", "kent-dev", "-f", "docker-compose.yml", "-f", "docker-compose.dev.yml", "--env-file", ".env.dev")
+
+switch ($orden) {
+  "arrancar" {
+    Preparar-Env
+    docker compose up -d --build
+    Write-Host "`nInterfaz:  http://localhost:8000  (admin / guardia / consulta; claves en el README)"
+    Write-Host "Grafana:   http://localhost:3000"
+    Write-Host "Modelos:   http://localhost:8001/docs"
+    Write-Host "La primera vez el conector rellena 28 días de histórico: tarda un par de minutos."
+  }
+  "parar" {
+    # Orden inverso al de arranque: primero lo que usa el usuario, al final el bus y las bases de datos.
+    docker compose stop grafana servicios
+    docker compose stop modelos conector-ea conector-openmeteo historian
+    docker compose stop influxdb mosquitto
+  }
+  "estado" { docker compose ps }
+  "logs" { if ($arg) { docker compose logs --tail 100 -f $arg } else { docker compose logs --tail 50 } }
+  "calibrar" {
+    $v = if ($arg) { $arg } else { "1.0" }
+    docker compose run --rm --no-deps modelos python modelos/calibrar.py --version $v
+    docker compose restart modelos
+  }
+  "pruebas" { docker compose run --rm --no-deps modelos python -m pytest -q pruebas }
+  "copia" {
+    Preparar-Env
+    $f = Get-Date -Format "yyyyMMdd_HHmmss"
+    $dir = "copias/$f"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    docker compose exec -T influxdb influxd backup -portable "/copias/$f/influx" | Out-Host
+    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .
+    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" -v "kent_registros:/registros" --entrypoint tar conector-ea czf "/copias/$f/registros.tgz" -C /registros .
+    Copy-Item -Recurse modelos/repositorio "$dir/repositorio"
+    Write-Host "Copia completa en $dir"
+  }
+  "restaurar" {
+    if (-not $arg) { throw "Indica la carpeta: .\gemelo.ps1 restaurar copias\20261208_120000" }
+    $f = Split-Path $arg -Leaf
+    docker compose stop historian modelos conector-ea
+    $u = Leer-Env "INFLUX_ADMIN_USER"; $p = Leer-Env "INFLUX_ADMIN_PASS"
+    docker compose exec -T influxdb influx -username $u -password $p -execute "DROP DATABASE kent"
+    docker compose exec -T influxdb influxd restore -portable -db kent "/copias/$f/influx"
+    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" --entrypoint tar conector-ea xzf "/copias/$f/lago.tgz" -C /lago
+    docker compose start conector-ea historian modelos
+    Write-Host "Restaurado desde $arg"
+  }
+  "muestra" {
+    docker compose run --rm --no-deps -v "${PWD}/datos_muestra:/salida" --entrypoint sh conector-ea -c "cp -r /lago/raw/ea/readings /salida/ && ls /salida/readings | head"
+    Write-Host "Datos reales copiados a datos_muestra/ (se usan en el entorno de ensayo)."
+  }
+  "ensayo-arrancar" {
+    Preparar-Env
+    docker compose @DEV up -d --build
+    Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"
+  }
+  "ensayo-parar" { docker compose @DEV down }
+  default { Get-Content $PSCommandPath | Select-Object -First 15 | Write-Host }
+}
