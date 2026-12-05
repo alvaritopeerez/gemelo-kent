@@ -29,6 +29,8 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
 | `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce `datos_muestra/` acelerado 60 veces, con volúmenes y puertos propios |
 
+**Importante:** no pongas el proyecto dentro de OneDrive, Dropbox o similares: Docker no puede leer los ficheros que esos servicios convierten en marcadores y la construcción falla con «invalid file request». Usa una carpeta local, por ejemplo `C:\Users\<tú>\PycharmProjects\gemelo-kent`.
+
 Si PowerShell no deja ejecutar el script: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 arrancar`.
 
 La primera vez, el conector rellena los últimos 28 días de histórico (es lo que guarda la API). Tarda uno o dos minutos. Después consulta la API cada dos minutos y solo pide lo que le falta.
