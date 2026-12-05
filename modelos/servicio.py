@@ -98,8 +98,10 @@ class Motor:
         """Al arrancar, toma del historian el último mensaje de cada señal para
         no esperar a la siguiente lectura (hasta 15 min) antes del primer ciclo."""
         try:
-            filas = self.influx.consultar('SELECT last(v) AS v, last(q) AS q, last(k) AS k FROM senal '
-                                          "WHERE fuente='EA' AND time > now() - 2d GROUP BY \"tag\"")
+            # Con varios selectores (last de v, q y k) InfluxQL devuelve como hora
+            # el inicio del rango; por eso se pide la última fila completa.
+            filas = self.influx.consultar("SELECT v, q, k FROM senal WHERE fuente='EA' AND time > now() - 2d "
+                                          "GROUP BY \"tag\" ORDER BY time DESC LIMIT 1")
         except Exception as e:  # noqa: BLE001
             log.warning("no se pudo sembrar el estado desde el historian: %s", e)
             return
