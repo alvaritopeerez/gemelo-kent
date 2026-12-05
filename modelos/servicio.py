@@ -138,10 +138,11 @@ class Motor:
             completo = ("completo", 4) in self.arx and all(
                 self._utilizable_ahora(N.COLUMNAS_NIVEL[u]) and df[u].iloc[[-1, -2, -5]].notna().all() for u in entradas)
             var = "completo" if completo else "reducido"
-            X = N.matriz_arx(df, self.arx[(var, 4)].aguas_arriba).iloc[[-1]]
-            if X.isna().any(axis=1).iloc[0]:
-                X = X.fillna({"P_1h": 0, "P_3h": 0, "P_6h": 0})
-            if not X.isna().any(axis=1).iloc[0]:
+            X = N.matriz_arx(df, self.arx[(var, 4)].aguas_arriba).iloc[[-1]].fillna({"P_1h": 0, "P_3h": 0, "P_6h": 0})
+            if var == "completo" and X[self.arx[(var, 4)].variables].isna().any(axis=1).iloc[0]:
+                var = "reducido"
+                X = N.matriz_arx(df, []).iloc[[-1]].fillna({"P_1h": 0, "P_3h": 0, "P_6h": 0})
+            if not X[self.arx[(var, 4)].variables].isna().any(axis=1).iloc[0]:
                 m1, m2 = self.arx[(var, 4)], self.arx[(var, 8)]
                 p1, p2 = float(m1.predecir(X)[0]), float(m2.predecir(X)[0])
                 self.previsiones_1h[t + timedelta(hours=1)] = p1

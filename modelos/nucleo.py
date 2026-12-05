@@ -62,7 +62,9 @@ def lluvia_acumulada(p: pd.Series, pasos: int) -> pd.Series:
 # ======================================================================
 
 def matriz_arx(df: pd.DataFrame, aguas_arriba: list[str]) -> pd.DataFrame:
-    """Regresores evaluados en el instante t (solo pasado y presente)."""
+    """Regresores evaluados en el instante t (solo pasado y presente). Se
+    calculan todos los candidatos; cada versión del modelo guarda en
+    `variables` cuáles usa."""
     X = pd.DataFrame(index=df.index)
     X["VB"] = df["VB"]
     X["dVB_15"] = df["VB"].diff(1)
@@ -71,6 +73,7 @@ def matriz_arx(df: pd.DataFrame, aguas_arriba: list[str]) -> pd.DataFrame:
         X[u] = df[u]
         X[f"d{u}_15"] = df[u].diff(1)
         X[f"d{u}_60"] = df[u].diff(4)
+        X[f"d{u}_120"] = df[u].diff(8)
     X["P_1h"] = lluvia_acumulada(df["P"], 4)
     X["P_3h"] = lluvia_acumulada(df["P"], 12)
     X["P_6h"] = lluvia_acumulada(df["P"], 24)
@@ -103,12 +106,20 @@ class ARX:
         return cls(**{k: d[k] for k in cls.__dataclass_fields__})
 
 
-def ajustar_arx(df: pd.DataFrame, horizonte_pasos: int, aguas_arriba: list[str], alfa: float = 1.0) -> ARX:
-    """Ajuste por mínimos cuadrados con una pequeña regularización (ridge)
-    para que las variables muy correlacionadas no den coeficientes locos.
+def ajustar_arx(df: pd.DataFrame, horizonte_pasos: int, aguas_arriba: list[str], alfa: float = 10.0,
+                absolutos: bool = False) -> ARX:
+    """Ajuste por mínimos cuadrados con regularización ridge para que las
+    variables muy correlacionadas no den coeficientes inestables.
+
     El objetivo es el cambio de nivel, no el nivel: así el modelo parte de
-    la persistencia y solo aprende lo que la persistencia no ve."""
+    la persistencia y solo aprende lo que la persistencia no ve. Por defecto
+    (versión 1.1) las estaciones aguas arriba entran solo por sus cambios en
+    15, 60 y 120 min y no por su nivel absoluto: un coeficiente sobre el
+    nivel absoluto extrapola mal cuando la crecida supera lo visto en
+    calibración (la relación entre niveles de dos estaciones no es lineal)."""
     X = matriz_arx(df, aguas_arriba)
+    if not absolutos:
+        X = X[[c for c in X.columns if c not in aguas_arriba]]
     y = df["VB"].shift(-horizonte_pasos) - df["VB"]
     ok = X.notna().all(axis=1) & y.notna()
     if ok.sum() < 200:
@@ -169,10 +180,16 @@ def evaluar_arx(modelo: ARX, df: pd.DataFrame, solo_subidas: bool = False) -> di
 # MOD-001: SINDy sobre la subcuenca del Mint
 # ======================================================================
 
-NOMBRES_BIBLIOTECA = ["1", "h", "h^2", "P", "h*P"]
+BIBLIOTECAS = {
+    "lineal": ["1", "h", "P"],                  # depósito lineal: dh = a - b·h + c·P
+    "completa": ["1", "h", "h^2", "P", "h*P"],  # con términos no lineales
+}
+NOMBRES_BIBLIOTECA = BIBLIOTECAS["completa"]
 
 
-def biblioteca(h: np.ndarray, p: np.ndarray) -> np.ndarray:
+def biblioteca(h: np.ndarray, p: np.ndarray, nombre: str = "completa") -> np.ndarray:
+    if nombre == "lineal":
+        return np.column_stack([np.ones_like(h), h, p])
     return np.column_stack([np.ones_like(h), h, h ** 2, p, h * p])
 
 
@@ -205,23 +222,24 @@ def retardo_optimo(h: pd.Series, p: pd.Series, max_pasos: int = 16) -> int:
     return max(mejores)[1]
 
 
-def ajustar_sindy(h: pd.Series, p: pd.Series, umbral: float = 0.05) -> dict:
-    retardo = retardo_optimo(h, p)
+def ajustar_sindy(h: pd.Series, p: pd.Series, umbral: float = 0.02, nombre_bib: str = "lineal",
+                  retardo: int | None = None) -> dict:
+    retardo = retardo_optimo(h, p) if retardo is None else retardo
     p_ret = p.shift(retardo).rolling(4, min_periods=1).mean()  # lluvia de la última hora, retardada
     hs = h.rolling(3, center=True, min_periods=1).mean()          # suavizado ligero antes de derivar
     dh = hs.diff().shift(-1)                                       # derivada hacia delante, m por paso
     datos = pd.DataFrame({"h": hs, "p": p_ret, "dh": dh}).dropna()
     if len(datos) < 200:
         raise ValueError(f"datos insuficientes para SINDy ({len(datos)} filas)")
-    Theta = biblioteca(datos["h"].to_numpy(), datos["p"].to_numpy())
+    Theta = biblioteca(datos["h"].to_numpy(), datos["p"].to_numpy(), nombre_bib)
     xi = stlsq(Theta, datos["dh"].to_numpy(), umbral)
-    return {"coeficientes": xi.tolist(), "terminos": NOMBRES_BIBLIOTECA, "retardo_pasos": int(retardo),
-            "umbral_stlsq": umbral,
-            "ecuacion": ecuacion(xi)}
+    return {"coeficientes": xi.tolist(), "terminos": BIBLIOTECAS[nombre_bib], "biblioteca": nombre_bib,
+            "retardo_pasos": int(retardo), "umbral_stlsq": umbral, "ecuacion": ecuacion(xi, BIBLIOTECAS[nombre_bib])}
 
 
-def ecuacion(xi) -> str:
-    partes = [f"{c:+.5f}·{n}" for c, n in zip(xi, NOMBRES_BIBLIOTECA) if c != 0]
+def ecuacion(xi, nombres=None) -> str:
+    nombres = nombres or NOMBRES_BIBLIOTECA
+    partes = [f"{c:+.5f}·{n}" for c, n in zip(xi, nombres) if c != 0]
     return "dh/dt [m/15min] = " + (" ".join(partes) if partes else "0")
 
 
@@ -233,7 +251,7 @@ def simular_sindy(params: dict, h0: float, p: np.ndarray, h_min: float = 0.0) ->
     h[0] = h0
     for i, pi in enumerate(p):
         pi = 0.0 if (pi is None or math.isnan(pi)) else pi
-        dh = biblioteca(np.array([h[i]]), np.array([pi])) @ xi
+        dh = biblioteca(np.array([h[i]]), np.array([pi]), params.get("biblioteca", "completa")) @ xi
         h[i + 1] = max(h_min, h[i] + float(dh[0]))
     return h[1:]
 
