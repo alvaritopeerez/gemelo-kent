@@ -286,7 +286,7 @@ def historico(tag: str, horas: int = 48, u=Depends(usuario_actual)):
         raise HTTPException(404, "tag desconocido")
     horas = max(1, min(horas, 24 * 60))
     filas = Influx().consultar(
-        f"SELECT v, q, k, ensayo FROM senal WHERE tag='{tag}' AND time > now() - {horas}h")
+        f"SELECT v, q, k, ensayo FROM senal WHERE \"tag\"='{tag}' AND time > now() - {horas}h")
     return respuesta([{"ts": f["time"], "v": f.get("v"), "q": f.get("q"), "k": f.get("k"),
                        "ensayo": f.get("ensayo") == "true"} for f in filas])
 
@@ -297,7 +297,7 @@ def historico_reciente(tag: str, pasos: int = 192, u=Depends(usuario_actual)):
     if tag not in catalogo():
         raise HTTPException(404, "tag desconocido")
     filas = Influx().consultar(
-        f"SELECT v, q, k FROM senal WHERE tag='{tag}' ORDER BY time DESC LIMIT {max(1, min(pasos, 5000))}")
+        f"SELECT v, q, k FROM senal WHERE \"tag\"='{tag}' ORDER BY time DESC LIMIT {max(1, min(pasos, 5000))}")
     return respuesta([{"ts": f["time"], "v": f.get("v"), "q": f.get("q"), "k": f.get("k")} for f in reversed(filas)])
 
 

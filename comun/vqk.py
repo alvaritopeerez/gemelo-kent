@@ -47,8 +47,9 @@ Q_OK = 0
 Q_FALLO = 1
 
 # Muestras idénticas seguidas a partir de las cuales se sospecha que el
-# sensor está bloqueado. 24 muestras de 15 min son 6 horas.
-N_CONGELADO = 24
+# sensor está bloqueado. 96 muestras de 15 min son 24 horas: con caudal bajo, el nivel
+# puede repetirse durante varias horas sin que el sensor falle.
+N_CONGELADO = 96
 
 
 @dataclass

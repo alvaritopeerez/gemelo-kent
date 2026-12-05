@@ -48,7 +48,7 @@ def datos_influx() -> pd.DataFrame:
     from comun.infra import Influx
     inf = Influx()
     filas = inf.consultar(
-        "SELECT v, q, k FROM senal WHERE ensayo='false' AND fuente='EA' AND time > now() - 90d GROUP BY tag")
+        "SELECT v, q, k FROM senal WHERE ensayo='false' AND fuente='EA' AND time > now() - 90d GROUP BY \"tag\"")
     df = pd.DataFrame(filas)
     if df.empty:
         return df

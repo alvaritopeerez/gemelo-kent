@@ -99,7 +99,7 @@ class Motor:
         t_ini = t_fin - VENTANA
         filas = self.influx.consultar(
             f"SELECT v, q, k FROM senal WHERE fuente='EA' AND time > '{rfc(t_ini)}' "
-            f"AND time <= '{rfc(t_fin)}' GROUP BY tag")
+            f"AND time <= '{rfc(t_fin)}' GROUP BY \"tag\"")
         df = pd.DataFrame(filas)
         if df.empty:
             return N.rejilla(df)
@@ -191,8 +191,8 @@ class Motor:
     def _lluvia_3h_por_pluviometro(self, fin: str) -> dict:
         t_fin = parsear_ts(fin)
         filas = self.influx.consultar(
-            "SELECT sum(v) FROM senal WHERE fuente='EA' AND tag=~/rainfall/ AND q=0 "
-            f"AND time > '{rfc(t_fin - timedelta(hours=3))}' AND time <= '{rfc(t_fin)}' GROUP BY tag")
+            "SELECT sum(v) FROM senal WHERE fuente='EA' AND \"tag\"=~/rainfall/ AND q=0 "
+            f"AND time > '{rfc(t_fin - timedelta(hours=3))}' AND time <= '{rfc(t_fin)}' GROUP BY \"tag\"")
         return {f["tag"]: f["sum"] for f in filas}
 
     def _recomendar(self, mqtt, ts: str, dec: dict):
