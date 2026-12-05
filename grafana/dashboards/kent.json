@@ -1,0 +1,613 @@
+{
+ "uid": "kent",
+ "title": "Gemelo digital · río Kent en Kendal",
+ "tags": [
+  "gemelo",
+  "kent"
+ ],
+ "timezone": "utc",
+ "refresh": "1m",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-2d",
+  "to": "now+2h"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Estado hidrológico",
+   "type": "stat",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT last(\"v\") FROM \"senal\" WHERE \"tag\"='GD.KENT.state' AND $timeFilter",
+     "resultFormat": "time_series",
+     "alias": "estado"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "NORMAL",
+         "color": "green"
+        },
+        "1": {
+         "text": "VIGILANCIA",
+         "color": "yellow"
+        },
+        "2": {
+         "text": "AVISO",
+         "color": "orange"
+        },
+        "3": {
+         "text": "ALERTA",
+         "color": "red"
+        }
+       }
+      }
+     ],
+     "color": {
+      "mode": "fixed"
+     }
+    }
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 2,
+   "title": "Nivel medido en Victoria Bridge",
+   "type": "stat",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 5,
+    "y": 0,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='KENT_VB.level' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "medido"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "lengthm",
+     "decimals": 2,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 2.0
+       },
+       {
+        "color": "red",
+        "value": 2.66
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    }
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area"
+   }
+  },
+  {
+   "id": 3,
+   "title": "Probabilidad de superar 2,0 m en 2 h",
+   "type": "gauge",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 10,
+    "y": 0,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT last(\"v\") FROM \"senal\" WHERE \"tag\"='GD.KENT_VB.p_aviso_2h' AND $timeFilter",
+     "resultFormat": "time_series",
+     "alias": "p"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "yellow",
+        "value": 0.1
+       },
+       {
+        "color": "orange",
+        "value": 0.5
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 4,
+   "title": "Salud del gemelo (1 = latido recibido)",
+   "type": "stat",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 0,
+    "w": 9,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT last(\"vivo\") FROM \"salud\" WHERE $timeFilter GROUP BY \"servicio\"",
+     "resultFormat": "time_series",
+     "alias": "$tag_servicio"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    }
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "name"
+   }
+  },
+  {
+   "id": 5,
+   "title": "Victoria Bridge: medido frente a previsto (las previsiones se dibujan en el instante al que se refieren)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='KENT_VB.level' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "medido"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"prevision\" WHERE \"horizonte\"='1h' AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "previsto a 1 h"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"prevision\" WHERE \"horizonte\"='2h' AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "previsto a 2 h"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"hi90\") FROM \"prevision\" WHERE \"horizonte\"='2h' AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "2 h, límite superior 90 %"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "lengthm",
+     "decimals": 2,
+     "custom": {
+      "lineWidth": 2
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 2.0
+       },
+       {
+        "color": "red",
+        "value": 2.66
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "medido"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#1f4e79"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": ".*90 %"
+      },
+      "properties": [
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          4,
+          4
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "title": "Niveles aguas arriba",
+   "type": "timeseries",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='KENT_BOW.level' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "Kent en Bowston"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='SPRINT_SM.level' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "Sprint en Sprint Mill"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='MINT_MB.level' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "Mint en Mint Bridge"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "lengthm",
+     "decimals": 2
+    }
+   }
+  },
+  {
+   "id": 7,
+   "title": "Lluvia por pluviómetro (mm cada 15 min)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='PLU_584772.rainfall' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "584772 este"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='PLU_585512.rainfall' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "585512 norte"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT mean(\"v\") FROM \"senal\" WHERE \"tag\"='PLU_585022.rainfall' AND \"q\"=0  AND $timeFilter GROUP BY time(15m) fill(none)",
+     "resultFormat": "time_series",
+     "alias": "585022 alto Kent"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "lengthmm",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60
+     }
+    }
+   }
+  },
+  {
+   "id": 8,
+   "title": "Calidad del dato: última muestra de cada señal",
+   "type": "table",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 14,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "resultFormat": "table",
+     "query": "SELECT last(\"v\") AS v, last(\"q\") AS q, last(\"k\") AS k FROM \"senal\" WHERE \"fuente\"='EA' AND $timeFilter GROUP BY \"tag\""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "q"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "red",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "k"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "title": "Muestras con K distinto de 0 (por hora)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "historian-kent"
+   },
+   "gridPos": {
+    "x": 14,
+    "y": 23,
+    "w": 10,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "historian-kent"
+     },
+     "rawQuery": true,
+     "query": "SELECT count(\"v\") FROM \"senal\" WHERE \"k\" > 0 AND \"fuente\"='EA' AND $timeFilter GROUP BY time(1h), \"tag\" fill(0)",
+     "resultFormat": "time_series",
+     "alias": "$tag_tag"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars"
+     }
+    }
+   }
+  }
+ ],
+ "description": "Cuadro de mando del gemelo. Fuente: Environment Agency (OGL v3) y Open-Meteo."
+}

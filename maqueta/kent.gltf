@@ -1,0 +1,592 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "gemelo-kent/maqueta/generar_gltf.py",
+  "extras": {
+   "version_estructura": "1.0",
+   "nota": "Estructura jerárquica del activo. Las coordenadas, datums, fechas de alta y escalas proceden de la API de la Environment Agency (configuración as-built consultada el 05/12/2026). La geometría del glTF es esquemática: une estaciones con tramos rectos y no sustituye a un levantamiento topográfico."
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Kendal",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "KNT",
+   "children": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "extras": {
+    "id": "KNT",
+    "tipo": "activo",
+    "nombre": "Tramo urbano del río Kent en Kendal y su cuenca vertiente"
+   }
+  },
+  {
+   "name": "terreno",
+   "mesh": 3,
+   "translation": [
+    -2500,
+    -30,
+    -5000
+   ],
+   "scale": [
+    16000,
+    20,
+    20000
+   ],
+   "extras": {
+    "tipo": "referencia"
+   }
+  },
+  {
+   "name": "PLU-584772",
+   "mesh": 1,
+   "translation": [
+    3121.7,
+    250,
+    255.5
+   ],
+   "scale": [
+    180,
+    500,
+    180
+   ],
+   "extras": {
+    "id": "PLU-584772",
+    "tipo": "equipo",
+    "nombre": "Pluviómetro 584772 (este de Kendal)",
+    "padre": "KNT-CUE-PLU",
+    "tags": [
+     "PLU_584772.rainfall"
+    ]
+   }
+  },
+  {
+   "name": "PLU-585512",
+   "mesh": 1,
+   "translation": [
+    1271.0,
+    250,
+    -5028.3
+   ],
+   "scale": [
+    180,
+    500,
+    180
+   ],
+   "extras": {
+    "id": "PLU-585512",
+    "tipo": "equipo",
+    "nombre": "Pluviómetro 585512 (norte de Kendal)",
+    "padre": "KNT-CUE-PLU",
+    "tags": [
+     "PLU_585512.rainfall"
+    ]
+   }
+  },
+  {
+   "name": "PLU-585022",
+   "mesh": 1,
+   "translation": [
+    -5409.0,
+    250,
+    -12258.3
+   ],
+   "scale": [
+    180,
+    500,
+    180
+   ],
+   "extras": {
+    "id": "PLU-585022",
+    "tipo": "equipo",
+    "nombre": "Pluviómetro 585022 (alto Kent)",
+    "padre": "KNT-CUE-PLU",
+    "tags": [
+     "PLU_585022.rainfall"
+    ]
+   }
+  },
+  {
+   "name": "EST-730120",
+   "mesh": 0,
+   "translation": [
+    -1924.7,
+    180,
+    -3468.7
+   ],
+   "scale": [
+    260,
+    360,
+    260
+   ],
+   "extras": {
+    "id": "EST-730120",
+    "tipo": "equipo",
+    "nombre": "Estación de aforo Bowston",
+    "padre": "KNT-CUE-KAL",
+    "tags": [
+     "KENT_BOW.level"
+    ]
+   }
+  },
+  {
+   "name": "EST-730203",
+   "mesh": 0,
+   "translation": [
+    -380.0,
+    180,
+    -3064.2
+   ],
+   "scale": [
+    260,
+    360,
+    260
+   ],
+   "extras": {
+    "id": "EST-730203",
+    "tipo": "equipo",
+    "nombre": "Estación de aforo Sprint Mill",
+    "padre": "KNT-CUE-SPR",
+    "tags": [
+     "SPRINT_SM.level"
+    ]
+   }
+  },
+  {
+   "name": "EST-730404",
+   "mesh": 0,
+   "translation": [
+    569.8,
+    180,
+    -1439.5
+   ],
+   "scale": [
+    260,
+    360,
+    260
+   ],
+   "extras": {
+    "id": "EST-730404",
+    "tipo": "equipo",
+    "nombre": "Estación de aforo Mint Bridge",
+    "padre": "KNT-CUE-MNT",
+    "tags": [
+     "MINT_MB.level"
+    ]
+   }
+  },
+  {
+   "name": "EST-730506",
+   "mesh": 0,
+   "translation": [
+    0.8,
+    180,
+    3.2
+   ],
+   "scale": [
+    260,
+    360,
+    260
+   ],
+   "extras": {
+    "id": "EST-730506",
+    "tipo": "equipo",
+    "nombre": "Estación de aforo Victoria Bridge",
+    "padre": "KNT-URB",
+    "tags": [
+     "KENT_VB.level",
+     "GD.KENT_VB.level_pred_1h",
+     "GD.KENT_VB.level_pred_2h",
+     "GD.KENT_VB.p_aviso_2h"
+    ]
+   }
+  },
+  {
+   "name": "KNT-URB-PRT",
+   "mesh": 4,
+   "translation": [
+    84.4,
+    60,
+    44.5
+   ],
+   "scale": [
+    320,
+    120,
+    120
+   ],
+   "extras": {
+    "id": "KNT-URB-PRT",
+    "tipo": "equipo",
+    "nombre": "Punto de protección de Victoria Bridge (supuesto del proyecto)",
+    "padre": "KNT-URB",
+    "tags": [
+     "GD.KENT.recommendation",
+     "GD.KENT.recommendation.feedback",
+     "GD.KENT.state"
+    ]
+   }
+  },
+  {
+   "name": "TRM-KENT-ALTO-1",
+   "mesh": 2,
+   "translation": [
+    -3666.9,
+    5,
+    -7863.5
+   ],
+   "rotation": [
+    0,
+    -0.5619097282005165,
+    0,
+    0.8271985598111384
+   ],
+   "scale": [
+    9455.0,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-KENT-ALTO",
+    "tipo": "tramo",
+    "rio": "River Kent"
+   }
+  },
+  {
+   "name": "TRM-KENT-MEDIO-1",
+   "mesh": 2,
+   "translation": [
+    -1407.0,
+    5,
+    -3120.3
+   ],
+   "rotation": [
+    0,
+    -0.2918871892607199,
+    0,
+    0.9564527530126498
+   ],
+   "scale": [
+    1248.1,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-KENT-MEDIO",
+    "tipo": "tramo",
+    "rio": "River Kent"
+   }
+  },
+  {
+   "name": "TRM-KENT-MEDIO-2",
+   "mesh": 2,
+   "translation": [
+    -370.0,
+    5,
+    -1909.1
+   ],
+   "rotation": [
+    0,
+    -0.492085805577501,
+    0,
+    0.8705467017622558
+   ],
+   "scale": [
+    2013.9,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-KENT-MEDIO",
+    "tipo": "tramo",
+    "rio": "River Kent"
+   }
+  },
+  {
+   "name": "TRM-KENT-MEDIO-3",
+   "mesh": 2,
+   "translation": [
+    75.1,
+    5,
+    -521.6
+   ],
+   "rotation": [
+    0,
+    -0.7549962871264297,
+    0,
+    0.6557290648013901
+   ],
+   "scale": [
+    1060.1,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-KENT-MEDIO",
+    "tipo": "tramo",
+    "rio": "River Kent"
+   }
+  },
+  {
+   "name": "TRM-SPRINT-1",
+   "mesh": 2,
+   "translation": [
+    -634.6,
+    5,
+    -2918.0
+   ],
+   "rotation": [
+    0,
+    -0.9662524987937886,
+    0,
+    0.2575967945739222
+   ],
+   "scale": [
+    587.2,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-SPRINT",
+    "tipo": "tramo",
+    "rio": "River Sprint"
+   }
+  },
+  {
+   "name": "TRM-MINT-1",
+   "mesh": 2,
+   "translation": [
+    359.5,
+    5,
+    -1242.9
+   ],
+   "rotation": [
+    0,
+    -0.9301959026978138,
+    0,
+    0.36706345855205913
+   ],
+   "scale": [
+    575.6,
+    20,
+    70
+   ],
+   "extras": {
+    "id": "TRM-MINT",
+    "tipo": "tramo",
+    "rio": "River Mint"
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "caja_estacion",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "caja_pluviometro",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "caja_rio",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "caja_terreno",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "caja_proteccion",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "estacion",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.12,
+     0.31,
+     0.47,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  },
+  {
+   "name": "pluviometro",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.18,
+     0.55,
+     0.6,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  },
+  {
+   "name": "rio",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.42,
+     0.66,
+     0.86,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  },
+  {
+   "name": "terreno",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.83,
+     0.87,
+     0.8,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  },
+  {
+   "name": "proteccion",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.75,
+     0.2,
+     0.2,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 288,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 576,
+   "byteLength": 72,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 648,
+   "uri": "data:application/octet-stream;base64,AAAAPwAAAL8AAAC/AAAAPwAAAD8AAAC/AAAAPwAAAD8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAA/AAAAvwAAAD8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"
+  }
+ ]
+}
