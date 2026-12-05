@@ -94,6 +94,25 @@ class Motor:
             self.ultimo_vb_ts = b["ts"]
 
     # ------------------------------------------------------------ datos
+    def sembrar_desde_historian(self):
+        """Al arrancar, toma del historian el último mensaje de cada señal para
+        no esperar a la siguiente lectura (hasta 15 min) antes del primer ciclo."""
+        try:
+            filas = self.influx.consultar('SELECT last(v) AS v, last(q) AS q, last(k) AS k FROM senal '
+                                          "WHERE fuente='EA' AND time > now() - 2d GROUP BY \"tag\"")
+        except Exception as e:  # noqa: BLE001
+            log.warning("no se pudo sembrar el estado desde el historian: %s", e)
+            return
+        from datetime import datetime, timezone
+        for f in filas:
+            ts = datetime.fromtimestamp(f["time"] / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            self.ultimos.setdefault(f["tag"], {"t": f["tag"], "v": f["v"], "q": int(f["q"]), "k": int(f["k"]), "ts": ts,
+                                                "elemento": catalogo().get(f["tag"], {}).get("elemento")})
+        vb = self.ultimos.get("KENT_VB.level")
+        if vb and vb["q"] == 0 and not self.ultimo_vb_ts:
+            self.ultimo_vb_ts = vb["ts"]
+            log.info("estado sembrado desde el historian; última lectura de Victoria Bridge %s", vb["ts"])
+
     def ventana(self, fin: str) -> pd.DataFrame:
         t_fin = parsear_ts(fin)
         t_ini = t_fin - VENTANA
@@ -325,6 +344,7 @@ def main():
     esperar_influx(motor.influx, log)
     mqtt = cliente_mqtt("MODELOS", on_message=motor.al_mensaje, suscripciones=[f"{PREFIJO}/+/+"],
                         will_tema=f"{PREFIJO}/GD/SALUD/modelos")
+    motor.sembrar_desde_historian()
     api = crear_api(motor)
     hilo = threading.Thread(target=uvicorn.run, args=(api,),
                             kwargs={"host": "0.0.0.0", "port": 8001, "log_level": "warning"}, daemon=True)

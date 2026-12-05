@@ -228,6 +228,17 @@ class Conector:
         tag = definicion["tag"]
         ts = self.ultimo_ts.get(tag)
         if not ts:
+            # La estación responde pero no tiene ninguna lectura en el periodo:
+            # se avisa una vez (Q=1, K=1) para que el diagnóstico lo vea.
+            if self.ultimo_msg.get(tag, {}).get("body", {}).get("motivo") != "sin_datos":
+                log.warning("%s no tiene lecturas en la API", tag)
+                m = mensaje(tag, None, vqk.Q_FALLO, vqk.K_NO_INIC, ahora_iso(), fuente="EA",
+                            elemento=definicion["elemento"], motivo="sin_datos")
+                publicar(self.mqtt, tema(tag), m)
+                self.ultimo_msg[tag] = m
+                enviar_alerta("sistema", "aviso", f"La estación de {tag} no publica datos",
+                              "La API responde, pero no hay ninguna lectura en los últimos días. "
+                              "El pluviómetro se excluye de la lluvia media hasta que vuelva.", elemento=definicion["elemento"])
             return
         edad = ((reloj or datetime.now(timezone.utc)) - parsear_ts(ts)).total_seconds()
         if vqk.calidad(edad, definicion["periodo_s"], False) == vqk.Q_FALLO:

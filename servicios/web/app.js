@@ -76,8 +76,11 @@ $("#rec-rechazar").addEventListener("click", () => responder("rechazada"));
 async function grafica() {
   const series = {};
   for (const t of NIVELES) {
-    try { series[t] = await api(`/api/historico_reciente?tag=${t}&pasos=192`); } catch { series[t] = []; }
+    try { series[t] = await api(`/api/historico_reciente?tag=${t}&pasos=800`); } catch { series[t] = []; }
   }
+  // Ventana de 48 h que termina en la última lectura (funciona igual en vivo y en reproducción)
+  const ultimo = Math.max(...Object.values(series).flat().map((m) => m.ts));
+  for (const t of Object.keys(series)) series[t] = series[t].filter((m) => m.ts >= ultimo - 48 * 3600e3);
   const todos = Object.values(series).flat().filter((m) => typeof m.v === "number");
   if (!todos.length) { $("#grafica").innerHTML = '<p class="nota">Sin histórico todavía.</p>'; return; }
   const s = estadoActual.senales || {};
