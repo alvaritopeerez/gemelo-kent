@@ -1,0 +1,29 @@
+# Lista blanca de escritura por servicio (guía 4.5.3: lectura de todo,
+# escritura solo en lo imprescindible).
+
+user conector
+topic write kendal/+/+
+topic write kendal/GD/SALUD/#
+topic write kendal/GD/ASBUILT/#
+topic read kendal/GD/ENSAYO/#
+
+user historian
+topic read kendal/#
+topic write kendal/GD/SALUD/historian
+
+user modelos
+topic read kendal/#
+topic write kendal/GD/KENT_VB/#
+topic write kendal/GD/KENT/state
+topic write kendal/GD/KENT/recommendation
+topic write kendal/GD/SALUD/modelos
+
+user servicios
+topic read kendal/#
+topic write kendal/GD/KENT/recommendation/feedback
+topic write kendal/GD/ENSAYO/cmd
+topic write kendal/GD/SALUD/servicios
+
+user admin
+topic readwrite kendal/#
+topic read $SYS/#
