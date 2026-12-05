@@ -142,8 +142,14 @@ class Motor:
     # ------------------------------------------------------------ ciclo
     def ciclo(self, mqtt):
         ts = self.ultimo_vb_ts
-        if not ts or ts == self.resultado.get("ts"):
+        # Se recalcula con cada lectura nueva de Victoria Bridge y también
+        # cuando cambia la calidad de alguna señal (por ejemplo, se corta una
+        # estación): así la variante del modelo y el diagnóstico reaccionan
+        # sin esperar a la siguiente lectura.
+        firma = (ts, tuple(sorted((t, m.get("q"), m.get("k")) for t, m in self.ultimos.items())))
+        if not ts or firma == getattr(self, "_firma", None):
             return
+        self._firma = firma
         df = self.ventana(ts)
         if df.empty or df["VB"].isna().all():
             self.resultado = {"ts": ts, "aviso": "sin datos utilizables de Victoria Bridge en la ventana"}
@@ -188,6 +194,8 @@ class Motor:
                 lluvia_prev = fc.get("v") if fc.get("q") == 0 else None
                 subida = float(df["VB"].iloc[-1] - df["VB"].iloc[-5]) if not pd.isna(df["VB"].iloc[-5]) else 0.0
                 dec = N.decidir(float(obs), subida, p1, p2, m1.sigma, m2.sigma, lluvia_prev, var, extra)
+                self._cambio_variante = var != getattr(self, "_variante_previa", var)
+                self._variante_previa = var
                 res.update({"pred_1h": p1, "pred_2h": p2, "sigma_1h": m1.sigma, "sigma_2h": m2.sigma,
                             "variante": var, **dec})
                 comunes = {"fuente": "GD", "modelo": "MOD-002", "version": self.mod002["version"], "variante": var}
@@ -228,7 +236,7 @@ class Motor:
         return {f["tag"]: f["sum"] for f in filas}
 
     def _recomendar(self, mqtt, ts: str, dec: dict):
-        if dec["estado"] == self.estado_publicado:
+        if dec["estado"] == self.estado_publicado and not self._cambio_variante:
             return
         anterior = self.estado_publicado
         self.estado_publicado = dec["estado"]
