@@ -52,8 +52,8 @@ switch ($orden) {
     $dir = "copias/$f"
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     docker compose exec -T influxdb influxd backup -portable "/copias/$f/influx" | Out-Host
-    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .
-    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" -v "kent_registros:/registros" --entrypoint tar conector-ea czf "/copias/$f/registros.tgz" -C /registros .
+    docker compose run --rm --no-deps --user root -v "${PWD}/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .
+    docker compose run --rm --no-deps --user root -v "${PWD}/copias:/copias" -v "kent_registros:/registros" --entrypoint tar conector-ea czf "/copias/$f/registros.tgz" -C /registros .
     Copy-Item -Recurse modelos/repositorio "$dir/repositorio"
     Write-Host "Copia completa en $dir"
   }
@@ -64,7 +64,7 @@ switch ($orden) {
     $u = Leer-Env "INFLUX_ADMIN_USER"; $p = Leer-Env "INFLUX_ADMIN_PASS"
     docker compose exec -T influxdb influx -username $u -password $p -execute "DROP DATABASE kent"
     docker compose exec -T influxdb influxd restore -portable -db kent "/copias/$f/influx"
-    docker compose run --rm --no-deps -v "${PWD}/copias:/copias" --entrypoint tar conector-ea xzf "/copias/$f/lago.tgz" -C /lago
+    docker compose run --rm --no-deps --user root -v "${PWD}/copias:/copias" --entrypoint tar conector-ea xzf "/copias/$f/lago.tgz" -C /lago
     docker compose start conector-ea historian modelos
     Write-Host "Restaurado desde $arg"
   }

@@ -25,15 +25,15 @@ case "$orden" in
   pruebas)  docker compose run --rm --no-deps modelos python -m pytest -q pruebas ;;
   copia)    preparar; f=$(date +%Y%m%d_%H%M%S); mkdir -p "copias/$f"
             docker compose exec -T influxdb influxd backup -portable "/copias/$f/influx"
-            docker compose run --rm --no-deps -v "$PWD/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .
-            docker compose run --rm --no-deps -v "$PWD/copias:/copias" -v kent_registros:/registros --entrypoint tar conector-ea czf "/copias/$f/registros.tgz" -C /registros .
+            docker compose run --rm --no-deps --user root -v "$PWD/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .
+            docker compose run --rm --no-deps --user root -v "$PWD/copias:/copias" -v kent_registros:/registros --entrypoint tar conector-ea czf "/copias/$f/registros.tgz" -C /registros .
             cp -r modelos/repositorio "copias/$f/repositorio"; echo "Copia en copias/$f" ;;
   restaurar) [ -n "$arg" ] || { echo "uso: ./gemelo.sh restaurar copias/AAAAMMDD_HHMMSS"; exit 1; }
             f=$(basename "$arg")
             docker compose stop historian modelos conector-ea
             docker compose exec -T influxdb influx -username "$(leer_env INFLUX_ADMIN_USER)" -password "$(leer_env INFLUX_ADMIN_PASS)" -execute "DROP DATABASE kent"
             docker compose exec -T influxdb influxd restore -portable -db kent "/copias/$f/influx"
-            docker compose run --rm --no-deps -v "$PWD/copias:/copias" --entrypoint tar conector-ea xzf "/copias/$f/lago.tgz" -C /lago
+            docker compose run --rm --no-deps --user root -v "$PWD/copias:/copias" --entrypoint tar conector-ea xzf "/copias/$f/lago.tgz" -C /lago
             docker compose start conector-ea historian modelos ;;
   muestra)  docker compose run --rm --no-deps -v "$PWD/datos_muestra:/salida" --entrypoint sh conector-ea -c "cp -r /lago/raw/ea/readings /salida/" ;;
   ensayo-arrancar) preparar; docker compose "${DEV[@]}" up -d --build; echo "Ensayo: http://localhost:8100" ;;
