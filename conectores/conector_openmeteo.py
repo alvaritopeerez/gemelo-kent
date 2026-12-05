@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from comun import vqk  # noqa: E402
 from comun.catalogo import PREFIJO, ahora_iso, mensaje, tags_de_sistema, tema  # noqa: E402
-from comun.infra import Parada, cliente_mqtt, enviar_alerta, latido, publicar, registro  # noqa: E402
+from comun.infra import Parada, cliente_mqtt, enviar_alerta, latido, latido_periodico, publicar, registro  # noqa: E402
 
 URL = os.environ.get("OPENMETEO_URL", "https://api.open-meteo.com/v1/forecast")
 PERIODO = int(os.environ.get("PERIODO_OPENMETEO_S", "1800"))
@@ -46,6 +46,7 @@ def main():
     estados = {k: vqk.EstadoTag() for k in tags}
     c = cliente_mqtt("CONECTOR", will_tema=f"{PREFIJO}/GD/SALUD/conector-openmeteo")
     fallo = False
+    latido_periodico(c, PREFIJO, lambda: {"modo": MODO, "fallo": fallo})
     while parada.activa:
         if MODO == "reproduccion":
             # En reproducción no hay previsión histórica: se publica Q=1 para
@@ -71,8 +72,10 @@ def main():
             for defin, n in ((t1, 1), (t3, 3)):
                 v = sumar_proximas(horas, valores, n, ahora)
                 k = vqk.coherencia(v, defin, estados[defin["tag"]])
+                # Retenido: quien se conecte después (por ejemplo, tras reiniciar
+                # el servicio de modelos) recibe la última previsión al momento.
                 publicar(c, tema(defin["tag"]), mensaje(defin["tag"], v, vqk.Q_OK, k, ahora_iso(),
-                                                         fuente="OPENMETEO", elemento=defin["elemento"]))
+                                                         fuente="OPENMETEO", elemento=defin["elemento"]), retain=True)
             if fallo:
                 log.info("previsión recuperada")
             fallo = False
@@ -85,7 +88,6 @@ def main():
             for defin in (t1, t3):
                 publicar(c, tema(defin["tag"]), mensaje(defin["tag"], None, vqk.Q_FALLO, vqk.K_NO_INIC, ahora_iso(),
                                                          fuente="OPENMETEO", motivo="comunicacion"))
-        latido(c, PREFIJO, {"modo": MODO, "fallo": fallo})
         parada.dormir(PERIODO)
     publicar(c, f"{PREFIJO}/GD/SALUD/conector-openmeteo",
              {"type": "heartbeat", "servicio": "conector-openmeteo", "estado": "parado", "ts": ahora_iso()}, retain=True)

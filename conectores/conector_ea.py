@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from comun import vqk  # noqa: E402
 from comun.catalogo import PREFIJO, ahora_iso, mensaje, parsear_ts, tags_de_sistema, tema  # noqa: E402
-from comun.infra import Parada, cliente_mqtt, enviar_alerta, latido, publicar, registro  # noqa: E402
+from comun.infra import Parada, cliente_mqtt, enviar_alerta, latido, latido_periodico, publicar, registro  # noqa: E402
 
 BASE = os.environ.get("EA_BASE", "https://environment.data.gov.uk/flood-monitoring")
 MODO = os.environ.get("MODO_CONECTOR", "vivo")
@@ -251,6 +251,7 @@ class Conector:
                 self.ultimo_msg[tag] = m
 
     def bucle_vivo(self, parada: Parada):
+        latido_periodico(self.mqtt, PREFIJO, lambda: {"modo": MODO, "fallos": [t for t, f in self.fallo.items() if f]})
         log.info("modo vivo: %d señales, sondeo cada %d s, relleno inicial %d días",
                  len(self.tags), PERIODO_SONDEO, DIAS_RELLENO)
         while parada.activa:
@@ -261,7 +262,6 @@ class Conector:
                     break
                 self.sondear(d)
             self._guardar_estado()
-            latido(self.mqtt, PREFIJO, {"modo": MODO, "fallos": [t for t, f in self.fallo.items() if f]})
             parada.dormir(max(5.0, PERIODO_SONDEO - (time.time() - t0)))
 
     # ------------------------------------------------------------ reproducción

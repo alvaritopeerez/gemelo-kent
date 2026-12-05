@@ -91,6 +91,19 @@ def latido(c, prefijo: str, extra: dict | None = None):
     publicar(c, f"{prefijo}/GD/SALUD/{SERVICIO}", carga, retain=True)
 
 
+def latido_periodico(c, prefijo: str, extra=None, cada: float = 15.0):
+    """Latido en un hilo propio, independiente de lo que tarde el trabajo
+    principal (un sondeo lento no debe parecer un servicio caído)."""
+    def bucle():
+        while True:
+            try:
+                latido(c, prefijo, extra() if callable(extra) else extra)
+            except Exception as e:  # noqa: BLE001
+                registro().warning("no se pudo publicar el latido: %s", e)
+            time.sleep(cada)
+    threading.Thread(target=bucle, daemon=True).start()
+
+
 # ----------------------------------------------------------------- InfluxDB
 
 class Influx:
