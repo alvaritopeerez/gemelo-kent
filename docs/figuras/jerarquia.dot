@@ -1,0 +1,9 @@
+digraph J { graph [rankdir=BT, fontname="Carlito", nodesep=0.4, ranksep=0.45, pad=0.2];
+  node [fontname="Carlito", fontsize=10.5, shape=box, style="rounded,filled", fillcolor=white, color="#1f4e79"];
+  edge [color="#5f6b7a", fontname="Carlito", fontsize=9];
+  n3a [label="Nivel 3 · equipo\nMOD-001 (SINDy)\nrespuesta lluvia → nivel del Mint", fillcolor="#e2f0d9"];
+  n3b [label="Nivel 3 · equipo\nsensores y estaciones\nreglas V/Q/K del conector", fillcolor="#e2f0d9"];
+  n2 [label="Nivel 2 · sistema\nMOD-002 (ARX)\ntránsito cuenca → Victoria Bridge, 1 y 2 h", fillcolor="#deebf7"];
+  n1 [label="Nivel 1 · activo\nMOD-003\nestado, probabilidad y recomendación", fillcolor="#fff2cc"];
+  d [label="Diagnóstico\nMOD-004\n6 modos de fallo (FMECA)", fillcolor="#fbe5d6"];
+  n3a -> n2 [label="  escenarios «qué pasaría si»"]; n3b -> n2 [label="  solo datos con Q=0 y K válido"]; n2 -> n1 [label="  previsión + σ"]; n3b -> d; n2 -> d [label="  residuos (estimación por diferencia)"]; d -> n1 [label="  fundamentos"]; }

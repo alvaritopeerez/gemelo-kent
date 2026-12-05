@@ -1,0 +1,9 @@
+digraph S { graph [rankdir=LR, fontname="Carlito", pad=0.2, nodesep=0.3];
+  node [fontname="Carlito", fontsize=10, shape=box, style="rounded,filled", fillcolor=white, color="#1f4e79"];
+  edge [fontname="Carlito", fontsize=9, color="#5f6b7a"];
+  a [label="1. Arranque\nlee estado guardado\n(última marca por tag)"]; b [label="2. Ficha as-built\nGET /id/stations/{id}\n(cada 6 h)"];
+  c [label="3. Lecturas\nGET .../readings?since=último\n(cada 120 s)"]; d [label="4. Lago\nrespuesta cruda\n.json"]; e [label="5. V/Q/K\npor lectura"];
+  f [label="6. Bus MQTT\nkendal/EQUIPO/magnitud"]; g [label="7. Latido\nkendal/GD/SALUD/conector-ea"];
+  x [label="Fallo HTTP o\ntiempo agotado", fillcolor="#fde9d9", color="#c00000"]; y [label="Q=1, alerta única,\nmodelos en variante\nreducida", fillcolor="#fde9d9", color="#c00000"];
+  z [label="Reconexión: since=último\nrecupera solo lo que falta", fillcolor="#e2f0d9", color="#548235"];
+  a -> b -> c -> d -> e -> f -> g; g -> c [label="siguiente vuelta", style=dashed]; c -> x [color="#c00000"]; x -> y; y -> z [label="vuelve la API"]; z -> d; }
