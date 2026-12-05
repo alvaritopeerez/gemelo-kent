@@ -7,3 +7,4 @@ registros/
 __pycache__/
 *.pyc
 .pytest_cache/
+registro_arranque.txt
