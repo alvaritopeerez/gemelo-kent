@@ -264,6 +264,22 @@ def vigilante_latidos(mqtt):
 MQTT = None
 
 
+def sembrar_estado():
+    """Al arrancar, rellena la caché con la última muestra de cada señal del
+    historian para que la interfaz no salga vacía hasta la próxima lectura."""
+    try:
+        filas = Influx().consultar("SELECT v, s, q, k FROM senal WHERE time > now() - 2d GROUP BY \"tag\" ORDER BY time DESC LIMIT 1")
+    except Exception as e:  # noqa: BLE001
+        log.warning("no se pudo sembrar la caché desde el historian: %s", e)
+        return
+    from datetime import datetime, timezone
+    for f in filas:
+        ts = datetime.fromtimestamp(f["time"] / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        v = f.get("v") if f.get("v") is not None else f.get("s")
+        E.ultimos.setdefault(f["tag"], {"t": f["tag"], "v": v, "q": int(f.get("q") or 0), "k": int(f.get("k") or 0), "ts": ts})
+    log.info("caché sembrada con %d señales del historian", len(filas))
+
+
 # ---------------------------------------------------------------- API
 
 app = FastAPI(title="Gemelo digital del río Kent en Kendal", version="1.0")
@@ -276,6 +292,7 @@ async def arrancar():
     MQTT = cliente_mqtt("SERVICIOS", on_message=al_mensaje, suscripciones=[f"{PREFIJO}/#"],
                         will_tema=f"{PREFIJO}/GD/SALUD/servicios")
     threading.Thread(target=vigilante_latidos, args=(MQTT,), daemon=True).start()
+    threading.Thread(target=sembrar_estado, daemon=True).start()
     auditar("arranque_servicio", "sistema")
 
 

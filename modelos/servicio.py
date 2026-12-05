@@ -128,7 +128,12 @@ class Motor:
         df = df[[vqk.es_utilizable(int(q), int(k)) for q, k in zip(df["q"], df["k"])]]
         df["v"] = pd.to_numeric(df["v"], errors="coerce")
         g = N.rejilla(df.dropna(subset=["v"]))
-        return g.reindex(pd.date_range(end=pd.Timestamp(t_fin).floor("15min"), periods=33, freq="15min"))
+        g = g.reindex(pd.date_range(end=pd.Timestamp(t_fin).floor("15min"), periods=33, freq="15min"))
+        # Cada estación publica a su ritmo y con retraso distinto: en tiempo real
+        # se usa el último valor conocido de cada nivel durante 30 min como máximo.
+        for c in N.COLUMNAS_NIVEL:
+            g[c] = g[c].ffill(limit=2)
+        return g
 
     def _utilizable_ahora(self, tag: str) -> bool:
         m = self.ultimos.get(tag)
@@ -197,6 +202,11 @@ class Motor:
                 publicar(mqtt, tema("GD.KENT.state"), mensaje(
                     "GD.KENT.state", dec["estado"], 0, 0, ts, fuente="GD", modelo="MOD-003", texto=dec["estado_texto"]), retain=True)
                 self._recomendar(mqtt, ts, dec)
+
+        if "pred_1h" not in res:
+            faltan = [c for c in N.COLUMNAS_NIVEL if df[c].iloc[[-1, -2, -5, -9]].isna().any()]
+            res["aviso"] = f"sin previsión: faltan datos recientes de {', '.join(faltan) or 'lluvia'}"
+            log.warning(res["aviso"])
 
         # ---- diagnóstico
         cambio = {tag: float(df[c].iloc[-1] - df[c].iloc[-5])
