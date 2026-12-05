@@ -9,6 +9,7 @@ let estadoActual = {};
 
 async function api(ruta, opciones = {}) {
   const r = await fetch(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
+  if (r.status === 401) { location.href = "/entrar"; throw new Error("sesión caducada"); }
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return (await r.json()).datos;
 }
@@ -234,6 +235,8 @@ $("#ens-lanzar").addEventListener("click", async () => {
     valor: parseFloat($("#ens-valor").value), duracion_s: parseFloat($("#ens-dur").value) }) });
   cargarAdmin();
 });
+
+$("#salir").addEventListener("click", async (e) => { e.preventDefault(); await api("/api/sesion/cerrar", { method: "POST" }); location.href = "/entrar"; });
 
 // ------------------------------------------------------------ arranque
 async function refrescar() {

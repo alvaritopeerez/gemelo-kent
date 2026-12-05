@@ -61,3 +61,18 @@ def test_discrepancia_asbuilt_genera_alerta(cliente):
     m.comparar_asbuilt({"estacion": "730506", "estado": "statusSuspended", "datum_m": 40.84,
                         "rango_tipico_m": [1.032, 2.0], "maximo_registro_m": 3.86})
     assert len(m.E.alertas) == n + 1 and m.E.alertas[-1]["categoria"] == "maqueta"
+
+
+def test_sesion_por_formulario_y_cookie(cliente):
+    c, _ = cliente
+    assert c.post("/api/sesion", json={"usuario": "guardia", "clave": "mala"}).status_code == 401
+    r = c.post("/api/sesion", json={"usuario": "guardia", "clave": "guardia-kent"})
+    assert r.status_code == 200 and "sesion_kent" in r.cookies
+    assert c.get("/api/yo").json()["datos"]["rol"] == "operador"
+    assert c.get("/", follow_redirects=False).status_code == 200
+
+
+def test_portada_sin_sesion_redirige(cliente):
+    c, _ = cliente
+    r = c.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/entrar"

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Gemelo digital del río Kent</title><link rel="stylesheet" href="/web/estilo.css">
+<style>.caja{max-width:360px;margin:12vh auto;background:#fff;border:1px solid var(--borde);border-radius:6px;padding:1.6rem}
+.caja input{width:100%;padding:.55rem;margin:.3rem 0 .9rem;border:1px solid var(--borde);border-radius:4px}
+.caja button{width:100%;background:var(--azul);color:#fff;border:0;padding:.6rem}#error{color:var(--alerta)}</style></head>
+<body><header><div class="marca"><strong>Gemelo digital · río Kent en Kendal</strong><span class="sub">Punto único de acceso</span></div></header>
+<form class="caja" id="f"><h2>Entrar</h2>
+<label for="u">Usuario</label><input id="u" autocomplete="username" required>
+<label for="c">Clave</label><input id="c" type="password" autocomplete="current-password" required>
+<button type="submit">Entrar</button><p id="error" class="nota"></p>
+<p class="nota">Roles: administrador, operador (técnico de guardia) y usuario (consulta). La sesión dura un turno de 8 horas.</p></form>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/api/sesion", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({usuario: document.getElementById("u").value, clave: document.getElementById("c").value})});
+  if (r.ok) location.href = "/"; else document.getElementById("error").textContent = "Usuario o clave incorrectos.";
+});
+</script></body></html>

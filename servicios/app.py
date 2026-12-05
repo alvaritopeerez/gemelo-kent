@@ -31,7 +31,7 @@ from collections import deque
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -71,9 +71,35 @@ def verificar_clave(clave: str, registro_usuario: dict) -> bool:
 
 
 _ultimo_acceso: dict[str, float] = {}
+SECRETO = (os.environ.get("SECRETO_SESION") or os.environ.get("TOKEN_INTERNO") or "secreto-de-laboratorio").encode()
+DURACION_SESION_S = 8 * 3600  # un turno de guardia
+
+
+def firmar(nombre: str, rol: str) -> str:
+    cuerpo = base64.urlsafe_b64encode(json.dumps({"u": nombre, "r": rol, "exp": int(time.time()) + DURACION_SESION_S}).encode()).decode()
+    firma = hmac.new(SECRETO, cuerpo.encode(), hashlib.sha256).hexdigest()
+    return f"{cuerpo}.{firma}"
+
+
+def leer_sesion(token: str) -> dict | None:
+    try:
+        cuerpo, firma = token.rsplit(".", 1)
+    except ValueError:
+        return None
+    if not hmac.compare_digest(firma, hmac.new(SECRETO, cuerpo.encode(), hashlib.sha256).hexdigest()):
+        return None
+    datos = json.loads(base64.urlsafe_b64decode(cuerpo.encode()))
+    if datos["exp"] < time.time() or datos["u"] not in USUARIOS:
+        return None
+    return {"nombre": datos["u"], "rol": USUARIOS[datos["u"]]["rol"]}
 
 
 def usuario_actual(request: Request) -> dict:
+    """Acepta la cookie de sesión firmada (interfaz web) o HTTP Basic
+    (herramientas y pruebas). Sin credenciales válidas: 401."""
+    sesion = leer_sesion(request.cookies.get("sesion_kent", ""))
+    if sesion:
+        return sesion
     cab = request.headers.get("authorization", "")
     if cab.lower().startswith("basic "):
         try:
@@ -83,11 +109,11 @@ def usuario_actual(request: Request) -> dict:
         reg = USUARIOS.get(nombre)
         if reg and verificar_clave(clave, reg):
             if time.time() - _ultimo_acceso.get(nombre, 0) > 3600:
-                auditar("inicio_sesion", nombre, {"ip": request.client.host if request.client else None})
+                auditar("inicio_sesion", nombre, {"ip": request.client.host if request.client else None, "via": "basic"})
             _ultimo_acceso[nombre] = time.time()
             return {"nombre": nombre, "rol": reg["rol"]}
         auditar("acceso_denegado", nombre or "-", {"ip": request.client.host if request.client else None})
-    raise HTTPException(401, "Identifícate", headers={"WWW-Authenticate": 'Basic realm="Gemelo Kent"'})
+    raise HTTPException(401, "Identifícate")
 
 
 def requiere(rol_min: str):
@@ -449,6 +475,39 @@ app.mount("/web", StaticFiles(directory=WEB), name="web")
 app.mount("/maqueta", StaticFiles(directory=RAIZ / "maqueta"), name="maqueta")
 
 
+class Credenciales(BaseModel):
+    usuario: str
+    clave: str
+
+
+@app.post("/api/sesion")
+def iniciar_sesion(c: Credenciales, request: Request):
+    reg = USUARIOS.get(c.usuario)
+    ip = request.client.host if request.client else None
+    if not reg or not verificar_clave(c.clave, reg):
+        auditar("acceso_denegado", c.usuario or "-", {"ip": ip})
+        raise HTTPException(401, "Usuario o clave incorrectos")
+    auditar("inicio_sesion", c.usuario, {"ip": ip, "via": "formulario"})
+    r = JSONResponse(respuesta({"nombre": c.usuario, "rol": reg["rol"]}))
+    r.set_cookie("sesion_kent", firmar(c.usuario, reg["rol"]), max_age=DURACION_SESION_S, httponly=True, samesite="strict")
+    return r
+
+
+@app.post("/api/sesion/cerrar")
+def cerrar_sesion(u=Depends(usuario_actual)):
+    auditar("cierre_sesion", u["nombre"])
+    r = JSONResponse(respuesta(None, "sesión cerrada"))
+    r.delete_cookie("sesion_kent")
+    return r
+
+
+@app.get("/entrar")
+def entrar():
+    return FileResponse(WEB / "entrar.html")
+
+
 @app.get("/")
-def portada(u=Depends(usuario_actual)):
+def portada(request: Request):
+    if not leer_sesion(request.cookies.get("sesion_kent", "")):
+        return RedirectResponse("/entrar")
     return FileResponse(WEB / "index.html")
