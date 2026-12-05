@@ -232,9 +232,11 @@ def al_mensaje(cl, userdata, msg):
     tag = b.get("t") or tag_de_tema(t)
     E.ultimos[tag] = b
     if tag == "GD.KENT.recommendation":
-        if not E.recomendacion or E.recomendacion.get("id") != b.get("id"):
-            E.recomendacion = b
-            E.difundir("recomendacion", b)
+        # Mismo id: se actualizan los fundamentos y se conserva la respuesta del técnico.
+        if E.recomendacion and E.recomendacion.get("id") == b.get("id") and "respuesta" in E.recomendacion:
+            b["respuesta"] = E.recomendacion["respuesta"]
+        E.recomendacion = b
+        E.difundir("recomendacion", b)
     else:
         E.difundir("tag", b)
 

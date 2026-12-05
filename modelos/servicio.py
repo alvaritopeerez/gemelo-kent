@@ -236,22 +236,27 @@ class Motor:
         return {f["tag"]: f["sum"] for f in filas}
 
     def _recomendar(self, mqtt, ts: str, dec: dict):
-        if dec["estado"] == self.estado_publicado and not self._cambio_variante:
-            return
+        """La recomendación vigente se actualiza en cada ciclo (fundamentos al
+        día) con el mismo identificador mientras no cambie el estado; un
+        cambio de estado o de variante abre una recomendación nueva y avisa."""
+        nueva = dec["estado"] != self.estado_publicado or self._cambio_variante
         anterior = self.estado_publicado
+        if nueva:
+            self.rec_id = str(uuid.uuid4())[:8]
         self.estado_publicado = dec["estado"]
-        rec_id = str(uuid.uuid4())[:8]
         publicar(mqtt, tema("GD.KENT.recommendation"), mensaje(
-            "GD.KENT.recommendation", dec["recomendacion"], 0, 0, ts, fuente="GD", modelo="MOD-003", id=rec_id,
+            "GD.KENT.recommendation", dec["recomendacion"], 0, 0, ts, fuente="GD", modelo="MOD-003", id=self.rec_id,
             estado=dec["estado"], estado_texto=dec["estado_texto"], fundamentos=dec["fundamentos"],
             p_aviso_2h=round(dec["p_aviso_2h"], 3), minutos_hasta_umbral=dec["minutos_hasta_umbral"]), retain=True)
+        if not nueva:
+            return
         if anterior is not None or dec["estado"] > 0:
             gravedad = {0: "info", 1: "info", 2: "aviso", 3: "alarma"}[dec["estado"]]
             enviar_alerta("hidrologica", gravedad,
                           f"Estado del Kent en Kendal: {dec['estado_texto']}",
                           dec["recomendacion"] + "\n" + "\n".join(dec["fundamentos"]),
-                          elemento="KNT-URB-PRT", datos={"recomendacion_id": rec_id, "estado": dec["estado"]})
-        log.info("estado %s -> %s; recomendación %s", anterior, dec["estado_texto"], rec_id)
+                          elemento="KNT-URB-PRT", datos={"recomendacion_id": self.rec_id, "estado": dec["estado"]})
+        log.info("estado %s -> %s; recomendación %s", anterior, dec["estado_texto"], self.rec_id)
 
     def _publicar_diagnostico(self, hallazgos: list[dict]):
         actuales = {f"{h['codigo']}:{h['elemento']}": h for h in hallazgos}
