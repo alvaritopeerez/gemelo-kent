@@ -23,6 +23,7 @@ case "$orden" in
   calibrar) docker compose run --rm --no-deps modelos python modelos/calibrar.py --version "${arg:-1.0}"
             docker compose restart modelos ;;
   pruebas)  docker compose run --rm --no-deps modelos python -m pytest -q pruebas ;;
+  validar)  docker compose run --rm --no-deps modelos python modelos/validar_operacion.py --desde "${arg:-2026-12-05T21:00:00Z}" ;;
   copia)    preparar; f=$(date +%Y%m%d_%H%M%S); mkdir -p "copias/$f"
             docker compose exec -T influxdb influxd backup -portable "/copias/$f/influx"
             docker compose run --rm --no-deps --user root -v "$PWD/copias:/copias" --entrypoint tar conector-ea czf "/copias/$f/lago.tgz" -C /lago .

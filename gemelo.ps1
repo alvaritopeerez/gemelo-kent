@@ -4,6 +4,7 @@
 #   .\gemelo.ps1 parar           parada ordenada: interfaz, backend, plataforma
 #   .\gemelo.ps1 calibrar        calibra y valida MOD-001 y MOD-002 con el historian
 #   .\gemelo.ps1 pruebas         pruebas automatizadas
+#   .\gemelo.ps1 validar [desde] validación en operación de MOD-002 (previsiones en vivo frente a lo medido)
 #   .\gemelo.ps1 copia           copia de seguridad (InfluxDB, lago, registros)
 #   .\gemelo.ps1 restaurar <carpeta>   restaura una copia
 #   .\gemelo.ps1 muestra         guarda los datos reales del lago en datos_muestra
@@ -46,6 +47,10 @@ switch ($orden) {
     docker compose restart modelos
   }
   "pruebas" { docker compose run --rm --no-deps modelos python -m pytest -q pruebas }
+  "validar" {
+    $desde = if ($arg) { $arg } else { "2026-12-05T21:00:00Z" }
+    docker compose run --rm --no-deps modelos python modelos/validar_operacion.py --desde $desde
+  }
   "copia" {
     Preparar-Env
     $f = Get-Date -Format "yyyyMMdd_HHmmss"
