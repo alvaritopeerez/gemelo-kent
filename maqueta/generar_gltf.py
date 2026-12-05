@@ -100,11 +100,11 @@ def main():
             continue
         x, z = local(e["lat"], e["lon"], o)
         if e["id"].startswith("PLU-"):
-            malla, escala, y = mat_idx["pluviometro"], [180, 500, 180], 250
+            malla, escala, y = mat_idx["pluviometro"], [350, 900, 350], 450
         elif e["id"].startswith("EST-"):
-            malla, escala, y = mat_idx["estacion"], [260, 360, 260], 180
+            malla, escala, y = mat_idx["estacion"], [520, 600, 520], 300
         else:
-            malla, escala, y = mat_idx["proteccion"], [320, 120, 120], 60
+            malla, escala, y = mat_idx["proteccion"], [600, 250, 250], 125
         anadir({"name": e["id"], "mesh": malla, "translation": [round(x, 1), y, round(z, 1)], "scale": escala,
                 "extras": {"id": e["id"], "tipo": "equipo", "nombre": e["nombre"], "padre": e["padre"],
                            "tags": e.get("tags", [])}})
@@ -123,7 +123,7 @@ def main():
             anadir({"name": f"{tramo['id']}-{i + 1}", "mesh": mat_idx["rio"],
                     "translation": [round((a[0] + b[0]) / 2, 1), 5, round((a[1] + b[1]) / 2, 1)],
                     "rotation": [0, math.sin(theta / 2), 0, math.cos(theta / 2)],
-                    "scale": [round(largo, 1), 20, 70],
+                    "scale": [round(largo, 1), 30, 140],
                     "extras": {"id": tramo["id"], "tipo": "tramo", "rio": tramo["rio"]}})
 
     gltf = {"asset": {"version": "2.0", "generator": "gemelo-kent/maqueta/generar_gltf.py",

@@ -176,13 +176,20 @@ async function visor3D(datos) {
   const gltf = await new GLTFLoader().loadAsync("/maqueta/kent.gltf");
   escena.add(gltf.scene);
   gltf.scene.traverse((o) => { if (o.isMesh && o.userData.id) { o.material = o.material.clone(); objetos[o.userData.id] = o; } });
-  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  r.domElement.addEventListener("click", (ev) => {
+  // Selección: la estación cuya proyección en pantalla quede más cerca del clic
+  // (más fiable que el raycast con cajas pequeñas vistas desde lejos).
+  r.domElement.addEventListener("pointerup", (ev) => {
     const b = r.domElement.getBoundingClientRect();
-    ptr.set(((ev.clientX - b.left) / b.width) * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);
-    ray.setFromCamera(ptr, cam);
-    const hit = ray.intersectObjects(Object.values(objetos))[0];
-    if (hit) ficha(hit.object.userData.id);
+    const px = ev.clientX - b.left, py = ev.clientY - b.top;
+    let mejor = null, dmin = 40;
+    for (const [id, o] of Object.entries(objetos)) {
+      if (o.userData.tipo !== "equipo") continue;
+      const v = new THREE.Vector3(); o.getWorldPosition(v); v.project(cam);
+      const sx = (v.x + 1) / 2 * b.width, sy = (1 - v.y) / 2 * b.height;
+      const d = Math.hypot(sx - px, sy - py);
+      if (d < dmin) { dmin = d; mejor = id; }
+    }
+    if (mejor) ficha(mejor);
   });
   (function bucle() { requestAnimationFrame(bucle); ctl.update(); r.render(escena, cam); })();
   colorear = (d) => {
