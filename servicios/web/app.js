@@ -163,6 +163,7 @@ async function visor3D(datos) {
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
   const caja = $("#visor");
+  $("#plano").style.display = "none";  // la capa del plano 2D taparía los clics del 3D
   const r = new THREE.WebGLRenderer({ antialias: true });
   r.setSize(caja.clientWidth, caja.clientHeight);
   caja.appendChild(r.domElement);
