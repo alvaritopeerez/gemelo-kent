@@ -121,7 +121,7 @@ services:
   # ---------------------------------------------------------- servicios e interfaz
   servicios:
     <<: *python
-    command: ["uvicorn", "servicios.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["uvicorn", "servicios.app:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "3"]
     environment:
       <<: *entorno
       SERVICIO: servicios

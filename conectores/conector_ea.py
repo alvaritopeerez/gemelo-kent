@@ -181,8 +181,10 @@ class Conector:
             enviar_alerta("sistema", "info", f"Comunicación recuperada: {tag}",
                           f"Se recuperan {len(items)} lecturas desde {self._since(tag)}.", elemento=definicion["elemento"])
         self.fallo[tag] = False
-        for it in items:
+        for n, it in enumerate(items):
             self._procesar(definicion, it.get("value"), it["dateTime"])
+            if len(items) > 200 and n % 200 == 199:
+                time.sleep(0.2)  # relleno: se dosifica para no saturar al historian
         self._comprobar_antiguedad(definicion)
 
     def _procesar(self, definicion: dict, valor, ts: str, reloj: datetime | None = None):
