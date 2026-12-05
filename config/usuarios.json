@@ -1,0 +1,19 @@
+{
+ "usuarios": {
+  "admin": {
+   "rol": "administrador",
+   "sal": "c0afa9df36de772a59058e800003dbed",
+   "hash": "f3323388c7cdf9c9068bdf3fd4805aa3b84cae940c79d1d1b92ef435ba069016"
+  },
+  "guardia": {
+   "rol": "operador",
+   "sal": "e1c9746da2adda01818f35dc370492a3",
+   "hash": "2f1d27b540af76ea4bff65e7f2a021d242a4c2124326cc59887f380d8b6a43c0"
+  },
+  "consulta": {
+   "rol": "usuario",
+   "sal": "4b3dd791e7ab75002086e517ab5d9e09",
+   "hash": "773a59a5effb9e404a4624446d358c2f1bba338a3c658bb2d60f0799abb1b4ff"
+  }
+ }
+}
