@@ -6,9 +6,11 @@
 
 name: ${COMPOSE_PROJECT_NAME:-kent}
 
+# Los seis servicios en Python comparten Dockerfile; cada uno tiene su propia
+# imagen (kent-<servicio>) para que Compose pueda construirlas en paralelo sin
+# pisarse. Las capas son idénticas, así que la caché hace el trabajo una vez.
 x-python: &python
   build: .
-  image: gemelo-kent-py:1.0
   restart: unless-stopped
   env_file: .env
   environment: &entorno

@@ -1,4 +1,4 @@
-# Punto único de mando del gemelo en Windows (PowerShell).
+﻿# Punto único de mando del gemelo en Windows (PowerShell).
 #   .\gemelo.ps1 arrancar        levanta producción (datos en vivo de la EA)
 #   .\gemelo.ps1 estado          servicios y su salud
 #   .\gemelo.ps1 parar           parada ordenada: interfaz, backend, plataforma
