@@ -17,3 +17,6 @@ services:
   conector-openmeteo:
     environment:
       MODO_CONECTOR: reproduccion
+  modelos:
+    environment:
+      MODO_CONECTOR: reproduccion

@@ -107,6 +107,7 @@ services:
     environment:
       <<: *entorno
       SERVICIO: modelos
+      MODO_CONECTOR: ${MODO_CONECTOR:-vivo}
     volumes:
       - ./modelos/repositorio:/app/modelos/repositorio
       - ./modelos/resultados:/app/modelos/resultados

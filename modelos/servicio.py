@@ -34,6 +34,7 @@ from modelos.diagnostico import diagnosticar  # noqa: E402
 log = registro("modelos")
 REPO = RAIZ / "modelos" / "repositorio"
 VENTANA = timedelta(hours=8)
+MODO = os.environ.get("MODO_CONECTOR", "vivo")
 
 
 def rfc(t) -> str:
@@ -91,6 +92,11 @@ class Motor:
             return
         self.ultimos[tag] = b
         if tag == "KENT_VB.level" and b.get("q") == 0:
+            # En vivo, las lecturas de más de 2 h son relleno histórico: no se
+            # prevé sobre ellas (serían «previsiones» del pasado). En
+            # reproducción, todas las lecturas son antiguas a propósito.
+            if MODO == "vivo" and (pd.Timestamp.now(tz="UTC") - pd.Timestamp(b["ts"])) > timedelta(hours=2):
+                return
             self.ultimo_vb_ts = b["ts"]
 
     # ------------------------------------------------------------ datos
