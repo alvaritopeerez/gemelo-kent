@@ -1,0 +1,91 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-05",
+  "nota": "Estructura jerárquica del activo. Las coordenadas, datums, fechas de alta y escalas proceden de la API de la Environment Agency (configuración as-built consultada el 05/12/2026). La geometría del glTF es esquemática: une estaciones con tramos rectos y no sustituye a un levantamiento topográfico.",
+  "origen_coordenadas": {"lat": 54.3306, "lon": -2.7423, "descripcion": "Victoria Bridge, Kendal. Eje X hacia el este, eje Z hacia el sur, Y hacia arriba, en metros."},
+  "elementos": [
+    {
+      "id": "KNT",
+      "tipo": "activo",
+      "nombre": "Tramo urbano del río Kent en Kendal y su cuenca vertiente",
+      "padre": null,
+      "atributos": {"pais": "Reino Unido", "condado": "Cumbria", "gestor_red_medida": "Environment Agency", "evento_de_referencia": "Tormenta Desmond, 05/12/2015, 3,86 m en Victoria Bridge"}
+    },
+    {"id": "KNT-CUE", "tipo": "sistema", "nombre": "Cuenca vertiente aguas arriba de Victoria Bridge", "padre": "KNT", "atributos": {}},
+    {"id": "KNT-CUE-PLU", "tipo": "subsistema", "nombre": "Red de pluviómetros de la cuenca", "padre": "KNT-CUE", "atributos": {"criterio_media": "media aritmética de los pluviómetros con Q=0 y K=0"}},
+    {
+      "id": "PLU-584772", "tipo": "equipo", "nombre": "Pluviómetro 584772 (este de Kendal)", "padre": "KNT-CUE-PLU",
+      "lat": 54.328305, "lon": -2.694209,
+      "atributos": {"tipo_sensor": "pluviómetro de balancín", "resolucion": "acumulado 15 min", "unidad": "mm"},
+      "tags": ["PLU_584772.rainfall"]
+    },
+    {
+      "id": "PLU-585512", "tipo": "equipo", "nombre": "Pluviómetro 585512 (norte de Kendal)", "padre": "KNT-CUE-PLU",
+      "lat": 54.37577, "lon": -2.72272,
+      "atributos": {"tipo_sensor": "pluviómetro de balancín", "resolucion": "acumulado 15 min", "unidad": "mm"},
+      "tags": ["PLU_585512.rainfall"]
+    },
+    {
+      "id": "PLU-585022", "tipo": "equipo", "nombre": "Pluviómetro 585022 (alto Kent)", "padre": "KNT-CUE-PLU",
+      "lat": 54.440718, "lon": -2.825629,
+      "atributos": {"tipo_sensor": "pluviómetro de balancín", "resolucion": "acumulado 15 min", "unidad": "mm"},
+      "tags": ["PLU_585022.rainfall"]
+    },
+    {"id": "KNT-CUE-KAL", "tipo": "subsistema", "nombre": "Subcuenca del alto Kent (hasta Bowston)", "padre": "KNT-CUE", "atributos": {"rio": "River Kent"}},
+    {
+      "id": "EST-730120", "tipo": "equipo", "nombre": "Estación de aforo Bowston", "padre": "KNT-CUE-KAL",
+      "lat": 54.36176, "lon": -2.771951,
+      "atributos": {"rio": "River Kent", "localidad": "Burneside", "fecha_alta": "1998-10-01", "datum_m": 57.449,
+        "rango_tipico_m": [0.13, 1.2], "maximo_registro_m": 2.532, "fecha_maximo": "2015-12-05T18:15:00", "minimo_registro_m": 0.1,
+        "maximo_reciente_m": 1.664, "fecha_maximo_reciente": "2010-11-04T18:45:00", "estado": "statusActive"},
+      "tags": ["KENT_BOW.level"]
+    },
+    {"id": "SEN-730120-NIV", "tipo": "componente", "nombre": "Sensor de nivel (stage) de Bowston", "padre": "EST-730120", "atributos": {"magnitud": "nivel sobre el cero de escala", "periodo_s": 900}, "tags": ["KENT_BOW.level"]},
+    {"id": "KNT-CUE-SPR", "tipo": "subsistema", "nombre": "Subcuenca del río Sprint", "padre": "KNT-CUE", "atributos": {"rio": "River Sprint"}},
+    {
+      "id": "EST-730203", "tipo": "equipo", "nombre": "Estación de aforo Sprint Mill", "padre": "KNT-CUE-SPR",
+      "lat": 54.358126, "lon": -2.748154,
+      "atributos": {"rio": "River Sprint", "localidad": "Burneside", "fecha_alta": "1975-01-01", "datum_m": 57.47,
+        "rango_tipico_m": [0.132, 1.2], "maximo_registro_m": 1.92, "fecha_maximo": "2015-12-05T18:45:00", "minimo_registro_m": 0.07,
+        "maximo_reciente_m": 1.491, "fecha_maximo_reciente": "2012-06-28T15:15:00", "estado": "statusActive"},
+      "tags": ["SPRINT_SM.level"]
+    },
+    {"id": "SEN-730203-NIV", "tipo": "componente", "nombre": "Sensor de nivel (stage) de Sprint Mill", "padre": "EST-730203", "atributos": {"magnitud": "nivel sobre el cero de escala", "periodo_s": 900}, "tags": ["SPRINT_SM.level"]},
+    {"id": "KNT-CUE-MNT", "tipo": "subsistema", "nombre": "Subcuenca del río Mint", "padre": "KNT-CUE", "atributos": {"rio": "River Mint"}},
+    {
+      "id": "EST-730404", "tipo": "equipo", "nombre": "Estación de aforo Mint Bridge", "padre": "KNT-CUE-MNT",
+      "lat": 54.343531, "lon": -2.733522,
+      "atributos": {"rio": "River Mint", "localidad": "Kendal", "fecha_alta": "1975-01-01", "datum_m": 50.288,
+        "rango_tipico_m": [0.18, 1.2], "maximo_registro_m": 2.688, "fecha_maximo": "2015-12-05T18:15:00", "minimo_registro_m": 0.1,
+        "maximo_reciente_m": 2.057, "fecha_maximo_reciente": "2012-06-28T14:00:00", "estado": "statusActive"},
+      "tags": ["MINT_MB.level"]
+    },
+    {"id": "SEN-730404-NIV", "tipo": "componente", "nombre": "Sensor de nivel (stage) de Mint Bridge", "padre": "EST-730404", "atributos": {"magnitud": "nivel sobre el cero de escala", "periodo_s": 900}, "tags": ["MINT_MB.level"]},
+    {"id": "KNT-URB", "tipo": "sistema", "nombre": "Tramo urbano de Kendal", "padre": "KNT", "atributos": {"zona_expuesta": "centro de Kendal, márgenes del Kent junto a Victoria Bridge"}},
+    {
+      "id": "EST-730506", "tipo": "equipo", "nombre": "Estación de aforo Victoria Bridge", "padre": "KNT-URB",
+      "lat": 54.330571, "lon": -2.742287,
+      "atributos": {"rio": "River Kent", "localidad": "Kendal", "referencia_cuadricula": "SD5182693034", "fecha_alta": "2010-02-23", "datum_m": 40.84,
+        "rango_tipico_m": [1.032, 2.0], "maximo_registro_m": 3.86, "fecha_maximo": "2015-12-05T21:15:00", "minimo_registro_m": 1.115,
+        "maximo_reciente_m": 2.662, "fecha_maximo_reciente": "2010-11-04T19:00:00", "estado": "statusActive", "id_rloi": 5225},
+      "tags": ["KENT_VB.level", "GD.KENT_VB.level_pred_1h", "GD.KENT_VB.level_pred_2h", "GD.KENT_VB.p_aviso_2h"]
+    },
+    {"id": "SEN-730506-NIV", "tipo": "componente", "nombre": "Sensor de nivel (stage) de Victoria Bridge", "padre": "EST-730506", "atributos": {"magnitud": "nivel sobre el cero de escala", "periodo_s": 900}, "tags": ["KENT_VB.level"]},
+    {
+      "id": "KNT-URB-PRT", "tipo": "equipo", "nombre": "Punto de protección de Victoria Bridge (supuesto del proyecto)", "padre": "KNT-URB",
+      "lat": 54.3302, "lon": -2.7410,
+      "atributos": {"nota": "Elemento supuesto: representa el punto donde el técnico de guardia aplicaría el protocolo (cierre de paso, barreras temporales, aviso a vecinos). No describe una infraestructura real de la Environment Agency."},
+      "tags": ["GD.KENT.recommendation", "GD.KENT.recommendation.feedback", "GD.KENT.state"]
+    }
+  ],
+  "tramos": [
+    {"id": "TRM-KENT-ALTO", "rio": "River Kent", "puntos": ["PLU-585022", "EST-730120"], "nota": "esquemático"},
+    {"id": "TRM-KENT-MEDIO", "rio": "River Kent", "puntos": ["EST-730120", "CONF-SPRINT", "CONF-MINT", "EST-730506"]},
+    {"id": "TRM-SPRINT", "rio": "River Sprint", "puntos": ["EST-730203", "CONF-SPRINT"]},
+    {"id": "TRM-MINT", "rio": "River Mint", "puntos": ["EST-730404", "CONF-MINT"]}
+  ],
+  "puntos_auxiliares": {
+    "CONF-SPRINT": {"lat": 54.3555, "lon": -2.7560, "nota": "confluencia Sprint-Kent aproximada"},
+    "CONF-MINT": {"lat": 54.3400, "lon": -2.7400, "nota": "confluencia Mint-Kent aproximada"}
+  }
+}

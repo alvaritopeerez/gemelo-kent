@@ -1,0 +1,126 @@
+{
+  "version": "1.0",
+  "nomenclatura": "EQUIPO.magnitud[.cualificador]. El tema MQTT se forma como kendal/<EQUIPO>/<magnitud>[/<cualificador>]. Las señales calculadas por el gemelo llevan el prefijo GD.",
+  "tags": [
+    {
+      "tag": "KENT_VB.level", "elemento": "SEN-730506-NIV", "tipo": "FLOAT", "unidad": "m",
+      "rango": [1.115, 3.86], "margen_rango": 0.10, "salto_max": 0.5,
+      "origen": {"sistema": "EA", "measure": "730506-level-stage-i-15_min-m", "estacion": "730506"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Nivel del río Kent en Victoria Bridge (Kendal) sobre el cero de escala.",
+      "servicios": ["MOD-002", "MOD-003", "MOD-004", "SRV-PREV", "SRV-ALR", "IHM"]
+    },
+    {
+      "tag": "KENT_BOW.level", "elemento": "SEN-730120-NIV", "tipo": "FLOAT", "unidad": "m",
+      "rango": [0.1, 2.532], "margen_rango": 0.10, "salto_max": 0.5,
+      "origen": {"sistema": "EA", "measure": "730120-level-stage-i-15_min-m", "estacion": "730120"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Nivel del río Kent en Bowston, aguas arriba de Kendal.",
+      "servicios": ["MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "SPRINT_SM.level", "elemento": "SEN-730203-NIV", "tipo": "FLOAT", "unidad": "m",
+      "rango": [0.07, 1.92], "margen_rango": 0.10, "salto_max": 0.5,
+      "origen": {"sistema": "EA", "measure": "730203-level-stage-i-15_min-m", "estacion": "730203"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Nivel del río Sprint en Sprint Mill.",
+      "servicios": ["MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "MINT_MB.level", "elemento": "SEN-730404-NIV", "tipo": "FLOAT", "unidad": "m",
+      "rango": [0.1, 2.688], "margen_rango": 0.10, "salto_max": 0.5,
+      "origen": {"sistema": "EA", "measure": "730404-level-stage-i-15_min-m", "estacion": "730404"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Nivel del río Mint en Mint Bridge.",
+      "servicios": ["MOD-001", "MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "PLU_584772.rainfall", "elemento": "PLU-584772", "tipo": "FLOAT", "unidad": "mm",
+      "rango": [0.0, 40.0], "margen_rango": 0.10, "salto_max": null,
+      "origen": {"sistema": "EA", "measure": "584772-rainfall-tipping_bucket_raingauge-t-15_min-mm", "estacion": "584772"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Lluvia acumulada en 15 minutos, pluviómetro al este de Kendal.",
+      "servicios": ["MOD-001", "MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "PLU_585512.rainfall", "elemento": "PLU-585512", "tipo": "FLOAT", "unidad": "mm",
+      "rango": [0.0, 40.0], "margen_rango": 0.10, "salto_max": null,
+      "origen": {"sistema": "EA", "measure": "585512-rainfall-tipping_bucket_raingauge-t-15_min-mm", "estacion": "585512"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Lluvia acumulada en 15 minutos, pluviómetro al norte de Kendal.",
+      "servicios": ["MOD-001", "MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "PLU_585022.rainfall", "elemento": "PLU-585022", "tipo": "FLOAT", "unidad": "mm",
+      "rango": [0.0, 40.0], "margen_rango": 0.10, "salto_max": null,
+      "origen": {"sistema": "EA", "measure": "585022-rainfall-tipping_bucket_raingauge-t-15_min-mm", "estacion": "585022"},
+      "periodo_s": 900, "sentido": "lectura",
+      "descripcion": "Lluvia acumulada en 15 minutos, pluviómetro del alto Kent.",
+      "servicios": ["MOD-001", "MOD-002", "MOD-004", "IHM"]
+    },
+    {
+      "tag": "KNT_CUE.rainfall_fcst_1h", "elemento": "KNT-CUE", "tipo": "FLOAT", "unidad": "mm",
+      "rango": [0.0, 60.0], "margen_rango": 0.10, "salto_max": null,
+      "origen": {"sistema": "OPENMETEO", "variable": "precipitation", "lat": 54.40, "lon": -2.78},
+      "periodo_s": 3600, "sentido": "lectura",
+      "descripcion": "Precipitación prevista para la próxima hora en el centro de la cuenca (modelo meteorológico).",
+      "servicios": ["MOD-003", "IHM"]
+    },
+    {
+      "tag": "KNT_CUE.rainfall_fcst_3h", "elemento": "KNT-CUE", "tipo": "FLOAT", "unidad": "mm",
+      "rango": [0.0, 120.0], "margen_rango": 0.10, "salto_max": null,
+      "origen": {"sistema": "OPENMETEO", "variable": "precipitation", "lat": 54.40, "lon": -2.78},
+      "periodo_s": 3600, "sentido": "lectura",
+      "descripcion": "Precipitación prevista acumulada en las próximas tres horas.",
+      "servicios": ["MOD-003", "IHM"]
+    },
+    {
+      "tag": "GD.KENT_VB.level_pred_1h", "elemento": "EST-730506", "tipo": "FLOAT", "unidad": "m",
+      "rango": [0.0, 5.0], "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "GD", "modelo": "MOD-002"},
+      "periodo_s": 900, "sentido": "calculada",
+      "descripcion": "Nivel previsto en Victoria Bridge dentro de una hora.",
+      "servicios": ["MOD-003", "SRV-PREV", "IHM"]
+    },
+    {
+      "tag": "GD.KENT_VB.level_pred_2h", "elemento": "EST-730506", "tipo": "FLOAT", "unidad": "m",
+      "rango": [0.0, 5.0], "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "GD", "modelo": "MOD-002"},
+      "periodo_s": 900, "sentido": "calculada",
+      "descripcion": "Nivel previsto en Victoria Bridge dentro de dos horas.",
+      "servicios": ["MOD-003", "SRV-PREV", "IHM"]
+    },
+    {
+      "tag": "GD.KENT_VB.p_aviso_2h", "elemento": "EST-730506", "tipo": "FLOAT", "unidad": "-",
+      "rango": [0.0, 1.0], "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "GD", "modelo": "MOD-003"},
+      "periodo_s": 900, "sentido": "calculada",
+      "descripcion": "Probabilidad de superar el umbral de aviso (2,0 m) en las próximas dos horas.",
+      "servicios": ["SRV-ALR", "IHM"]
+    },
+    {
+      "tag": "GD.KENT.state", "elemento": "KNT-URB-PRT", "tipo": "INTEGER", "unidad": "-",
+      "rango": [0, 3], "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "GD", "modelo": "MOD-003"},
+      "periodo_s": 900, "sentido": "calculada",
+      "descripcion": "Estado hidrológico del tramo: 0 normal, 1 vigilancia, 2 aviso, 3 alerta.",
+      "servicios": ["SRV-ALR", "IHM"]
+    },
+    {
+      "tag": "GD.KENT.recommendation", "elemento": "KNT-URB-PRT", "tipo": "STRING", "unidad": "-",
+      "rango": null, "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "GD", "modelo": "MOD-003"},
+      "periodo_s": null, "sentido": "escritura (lista blanca)",
+      "descripcion": "Recomendación del gemelo al técnico de guardia, con los datos en que se basa.",
+      "servicios": ["SRV-REC", "IHM"]
+    },
+    {
+      "tag": "GD.KENT.recommendation.feedback", "elemento": "KNT-URB-PRT", "tipo": "STRING", "unidad": "-",
+      "rango": null, "margen_rango": 0.0, "salto_max": null,
+      "origen": {"sistema": "IHM", "rol": "operador"},
+      "periodo_s": null, "sentido": "escritura (lista blanca)",
+      "descripcion": "Respuesta del técnico de guardia a la recomendación (aceptada o rechazada, con comentario).",
+      "servicios": ["SRV-REC", "SGD"]
+    }
+  ]
+}
