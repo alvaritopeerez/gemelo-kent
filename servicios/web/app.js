@@ -17,7 +17,9 @@ function hace(ts) {
   if (s < 90) return `hace ${Math.max(0, Math.round(s))} s`;
   if (s < 5400) return `hace ${Math.round(s / 60)} min`;
   if (s < 172800) return `hace ${Math.round(s / 3600)} h`;
-  return `hace ${Math.round(s / 86400)} días`;
+  // Más de dos días: es una reproducción (entorno de ensayo) o un dato viejo; mejor la fecha que «hace 6 días».
+  const d = new Date(Date.parse(ts));
+  return `del ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
 }
 let yo = { rol: "usuario" };
 let estadoActual = {};
@@ -83,8 +85,9 @@ function reglaVB(vb, p1, p2) {
   for (const [v, t, c] of [[2.0, "aviso 2,0", "#e07000"], [2.66, "alerta 2,66", "#c00000"], [3.86, "Desmond 3,86", "#3a3a3a"]]) {
     svg += `<line x1="${x(v)}" x2="${x(v)}" y1="16" y2="44" stroke="${c}" stroke-width="2"/><text x="${x(v)}" y="12" text-anchor="${v > 3.5 ? "end" : "middle"}" fill="${c}">${t}</text>`;
   }
-  for (const [p, t] of [[p1, "1 h"], [p2, "2 h"]]) {
-    if (p && typeof p.v === "number") svg += `<path d="M${x(p.v)},40 l-6,10 h12 z" fill="#ff8a1f"/><text x="${x(p.v)}" y="64" text-anchor="middle" fill="#b35c00">${t}</text>`;
+  for (const [p, t, lado] of [[p1, "1 h", -1], [p2, "2 h", 1]]) {
+    if (p && typeof p.v === "number") svg += `<path d="M${x(p.v)},40 l-6,10 h12 z" fill="#ff8a1f"/>`
+      + `<text x="${x(p.v) + lado * 4}" y="62" text-anchor="${lado < 0 ? "end" : "start"}" fill="#b35c00">${t}</text>`;
   }
   for (let v = 0; v <= max; v += 1) svg += `<text x="${x(v)}" y="${H - 1}" text-anchor="middle" fill="#8a949e">${v} m</text>`;
   $("#regla-vb").innerHTML = svg + "</svg>";
