@@ -57,7 +57,7 @@ jobs:
 
       - name: Lo que ve el usuario (navegador real, maqueta 3D incluida)
         run: |
-          pip install --quiet playwright==1.49.1
+          pip install --quiet --break-system-packages playwright || pip install --quiet playwright
           python3 -m playwright install --with-deps chromium > /dev/null
           python3 scripts/capturas.py http://localhost:8100 capturas/ensayo
           python3 scripts/capturas.py http://localhost:8000 capturas/produccion
