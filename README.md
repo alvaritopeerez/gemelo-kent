@@ -22,13 +22,14 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 estado` | Lista los contenedores y su salud |
 | `.\gemelo.ps1 parar` | Parada ordenada en sentido inverso: interfaz, backend, plataforma |
 | `.\gemelo.ps1 logs [servicio]` | Registro centralizado (todos o uno) |
-| `.\gemelo.ps1 calibrar [versión]` (por defecto 1.2; no reutilices 1.0 ni 1.1, son el histórico) | Calibra y valida MOD-001 y MOD-002 con el historian y reinicia el servicio de modelos |
+| `.\gemelo.ps1 calibrar [versión]` (por defecto 1.2; no reutilices 1.0 ni 1.1, son el histórico) | Calibra y valida MOD-001 y MOD-002 con las cuatro semanas del historian. La versión desplegada es la 2.0, del histórico (fila siguiente); el servicio carga siempre la versión más alta |
+| `.\gemelo.ps1 calibrar-historico [versión]` (por defecto 2.1) | Calibra y valida con el histórico de 15 min de la EA desde 2010 (`datos_historicos/`, lo baja el flujo «Descargar el histórico de la EA» de GitHub Actions): validación fuera de año, σ por tramos de nivel y reproducción de MOD-003 en 16 años. Resultados en `modelos/resultados/informe_historico.json` |
 | `.\gemelo.ps1 pruebas` | Reconstruye la imagen con el código actual y ejecuta las pruebas automatizadas dentro del contenedor |
 | `.\gemelo.ps1 validar [desde]` | Validación en operación: compara las previsiones publicadas en vivo con lo medido después |
 | `.\gemelo.ps1 copia` | Copia de seguridad en `copias/<fecha>`: InfluxDB, lago, registros y repositorio de modelos |
 | `.\gemelo.ps1 restaurar copias\<fecha>` | Restaura una copia |
 | `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
-| `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100) |
+| `.\gemelo.ps1 ensayo-arrancar [demo]` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100). Con `demo` pasa la calma deprisa y llega a AVISO en minuto y medio; siempre arranca limpio |
 
 **Importante: carpetas sincronizadas (OneDrive, Dropbox…).** OneDrive puede dejar en el disco solo un marcador de los ficheros que no se han abierto hace tiempo y descargarlos cuando alguien los abre. Docker no pide esa descarga, así que la construcción falla con «invalid file request». Recién descomprimido suele funcionar, porque los ficheros acaban de escribirse en el disco, pero puede fallar días después. Hay dos soluciones:
 
@@ -65,6 +66,7 @@ comun/                        V/Q/K, catálogo y utilidades (MQTT, InfluxDB, ale
 conectores/                   un conector por sistema externo: Environment Agency y Open-Meteo
 historian/                    del bus a InfluxDB, con V, Q, K y marca de ensayo
 modelos/                      MOD-001 a MOD-004, calibración, servicio y repositorio versionado
+datos_historicos/             series de 15 min de la EA desde 2010 (Hydrology API), comprimidas
 servicios/                    alertas, recomendación, maqueta, salud, auditoría e interfaz web
 maqueta/                      estructura jerárquica, generador y modelo glTF
 grafana/                      fuente de datos y cuadro de mando aprovisionados

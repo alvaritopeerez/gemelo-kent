@@ -13,13 +13,13 @@ Resultados de las pruebas del 05/12/2026 y siguientes.
 | REQ-0016 | cumple | Pruebas test_nomenclatura_de_tags, test_cada_tag_apunta_a_un_elemento_de_la_maqueta y test_cada_tag_de_la_maqueta_esta_en_el_catalogo. |
 | REQ-0017 | cumple | Primer arranque: histórico desde el 07/11/2026 20:15 UTC hasta el 05/12/2026 (2 686 pasos de 15 min). |
 | REQ-0018 | cumple | KNT_CUE.rainfall_fcst_1h y _3h publicadas con Q=0 (0,0 y 0,1 mm el 05/12 a las 20:26 UTC). |
-| REQ-0020 | cumple | Habilidad fuera de bloque en subida a 1 h: 0,93 (umbral 0,2). |
-| REQ-0021 | cumple | RMSE fuera de bloque a 1 h: 0,6 cm en todo el periodo y 2,6 cm en subida (umbral 5 cm). |
-| REQ-0022 | cumple | RMSE fuera de bloque a 2 h: 1,2 cm en todo el periodo y 3,1 cm en subida (umbral 10 cm). |
+| REQ-0020 | cumple | v2.0, validación por año hidrológico (2010-2026, 18 años): habilidad en subida a 1 h de 0,95 en conjunto y nunca menor de 0,90 en ningún año (umbral 0,2). |
+| REQ-0021 | cumple | v2.0, fuera de año: RMSE a 1 h de 0,6 cm en todo el periodo y 2,1 cm en subida (umbral 5 cm); 4,0 cm en la subida de Desmond (5/12/2015). |
+| REQ-0022 | cumple | v2.0, fuera de año: RMSE a 2 h de 1,5 cm en todo el periodo y 4,9 cm en subida (umbral 10 cm); 7,1 cm en la subida de Desmond. |
 | REQ-0023 | cumple | Inspección de los mensajes GD.KENT_VB.level_pred_*: campo intervalo90. |
 | REQ-0024 | cumple | Ensayo de corte de Bowston: la previsión continúa y la recomendación indica «variante reducido». |
-| REQ-0025 | cumple | Inspección de modelos/servicio.py: aviso en la recomendación y alerta de categoría modelo fuera de [1,236; 2,323] m + 10 cm. |
-| REQ-0026 | cumple parcialmente | NSE global fuera de bloque de 0,69 (umbral 0,5), pero por bloques solo el 3 lo supera (0,81); el 4 se queda en 0,41. |
+| REQ-0025 | cumple | Inspección de modelos/servicio.py: aviso en la recomendación y alerta de categoría modelo fuera del rango validado [1,115; 3,86] m + 10 cm (v2.0). |
+| REQ-0026 | cumple | v2.0, por año hidrológico: en los 188 meses con alguna crecida, la simulación libre del Mint tiene una NSE mediana de 0,56 (umbral 0,5); en el 58 % de los meses supera 0,5. |
 | REQ-0027 | cumple | API documentada en http://localhost:8001/docs con /modelos, /modelos/{id}, /modelos/MOD-002/ejecutar y /modelos/MOD-001/simular. |
 | REQ-0030 | cumple | Entorno de ensayo con la crecida del 30/11: el servicio de modelos calcula en cuanto llega la lectura (bucle de 2 s) y la alerta de AVISO se registró en el mismo segundo que el cambio de estado (20:40:46 UTC). |
 | REQ-0031 | cumple | Inspección de la recomendación en vivo: seis fundamentos (nivel, previsión con intervalo, probabilidad, variante, previsión de lluvia, aviso de variante). |

@@ -2,7 +2,8 @@
 #   .\gemelo.ps1 arrancar        levanta producción (datos en vivo de la EA)
 #   .\gemelo.ps1 estado          servicios y su salud
 #   .\gemelo.ps1 parar           parada ordenada: interfaz, backend, plataforma
-#   .\gemelo.ps1 calibrar        calibra y valida MOD-001 y MOD-002 con el historian
+#   .\gemelo.ps1 calibrar        calibra y valida MOD-001 y MOD-002 con el historian (4 semanas)
+#   .\gemelo.ps1 calibrar-historico [v]  calibra y valida con el histórico de la EA desde 2010
 #   .\gemelo.ps1 pruebas         pruebas automatizadas
 #   .\gemelo.ps1 validar [desde] validación en operación de MOD-002 (previsiones en vivo frente a lo medido)
 #   .\gemelo.ps1 copia           copia de seguridad (InfluxDB, lago, registros)
@@ -54,6 +55,11 @@ switch ($orden) {
     docker compose run --rm --no-deps modelos python modelos/calibrar.py --version $v
     docker compose restart modelos
   }
+  "calibrar-historico" {
+    $v = if ($arg) { $arg } else { "2.1" }
+    docker compose run --rm --no-deps -v "${PWD}/datos_historicos:/app/datos_historicos:ro" modelos python modelos/calibrar_historico.py --version $v
+    docker compose restart modelos
+  }
   "pruebas" { docker compose run --rm --no-deps --build modelos python -m pytest -q pruebas }
   "validar" {
     $desde = if ($arg) { $arg } else { "2026-12-05T21:00:00Z" }
@@ -95,5 +101,5 @@ switch ($orden) {
     Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"
   }
   "ensayo-parar" { docker compose @DEV down -v }
-  default { Get-Content $PSCommandPath | Select-Object -First 15 | Write-Host }
+  default { Get-Content $PSCommandPath | Select-Object -First 16 | Write-Host }
 }
