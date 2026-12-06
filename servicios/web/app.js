@@ -75,7 +75,7 @@ function pintarEstado(d) {
 
 // Regla horizontal de Victoria Bridge: dónde está el río respecto a los umbrales y al máximo de 2015.
 function reglaVB(vb, p1, p2) {
-  const W = 600, H = 74, x0 = 10, x1 = W - 10, max = 4.0;
+  const W = Math.max(400, Math.round($("#regla-vb").clientWidth || 600)), H = 74, x0 = 10, x1 = W - 14, max = 4.0;
   const x = (v) => x0 + Math.min(max, Math.max(0, v)) / max * (x1 - x0);
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-size="11" class="regla">`;
   svg += `<rect x="${x0}" y="22" width="${x(2.0) - x0}" height="16" fill="#dfeee0"/>`;
@@ -131,7 +131,7 @@ async function grafica() {
   const t0 = Math.min(...ts), t1 = Math.max(...ts);
   const vs = todos.map((m) => m.v).concat(preds.map((p) => p.v), [2.0]);
   const v0 = Math.max(0, Math.min(...vs) - 0.1), v1 = Math.max(...vs) + 0.1;
-  const W = 1000, H = 280, m = 40;
+  const W = Math.max(700, Math.round($("#grafica").clientWidth || 1000)), H = 300, m = 44;  // ocupa todo el ancho de la tarjeta
   const x = (t) => m + (t - t0) / Math.max(1, t1 - t0) * (W - 2 * m);
   const y = (v) => H - m + -(v - v0) / (v1 - v0) * (H - 2 * m);
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-size="11">`;
