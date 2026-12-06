@@ -22,7 +22,7 @@ case "$orden" in
   logs)     if [ -n "$arg" ]; then docker compose logs --tail 100 -f "$arg"; else docker compose logs --tail 50; fi ;;
   calibrar) docker compose run --rm --no-deps modelos python modelos/calibrar.py --version "${arg:-1.2}"
             docker compose restart modelos ;;
-  pruebas)  docker compose run --rm --no-deps modelos python -m pytest -q pruebas ;;
+  pruebas)  docker compose run --rm --no-deps --build modelos python -m pytest -q pruebas ;;
   validar)  docker compose run --rm --no-deps modelos python modelos/validar_operacion.py --desde "${arg:-2026-12-05T21:00:00Z}" ;;
   copia)    preparar; f=$(date +%Y%m%d_%H%M%S); mkdir -p "copias/$f"
             docker compose exec -T influxdb influxd backup -portable "/copias/$f/influx"

@@ -23,7 +23,7 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 parar` | Parada ordenada en sentido inverso: interfaz, backend, plataforma |
 | `.\gemelo.ps1 logs [servicio]` | Registro centralizado (todos o uno) |
 | `.\gemelo.ps1 calibrar [versión]` (por defecto 1.2; no reutilices 1.0 ni 1.1, son el histórico) | Calibra y valida MOD-001 y MOD-002 con el historian y reinicia el servicio de modelos |
-| `.\gemelo.ps1 pruebas` | Ejecuta las pruebas automatizadas dentro del contenedor |
+| `.\gemelo.ps1 pruebas` | Reconstruye la imagen con el código actual y ejecuta las pruebas automatizadas dentro del contenedor |
 | `.\gemelo.ps1 validar [desde]` | Validación en operación: compara las previsiones publicadas en vivo con lo medido después |
 | `.\gemelo.ps1 copia` | Copia de seguridad en `copias/<fecha>`: InfluxDB, lago, registros y repositorio de modelos |
 | `.\gemelo.ps1 restaurar copias\<fecha>` | Restaura una copia |

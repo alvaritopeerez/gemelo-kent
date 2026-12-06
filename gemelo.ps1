@@ -46,7 +46,7 @@ switch ($orden) {
     docker compose run --rm --no-deps modelos python modelos/calibrar.py --version $v
     docker compose restart modelos
   }
-  "pruebas" { docker compose run --rm --no-deps modelos python -m pytest -q pruebas }
+  "pruebas" { docker compose run --rm --no-deps --build modelos python -m pytest -q pruebas }
   "validar" {
     $desde = if ($arg) { $arg } else { "2026-12-05T21:00:00Z" }
     docker compose run --rm --no-deps modelos python modelos/validar_operacion.py --desde $desde
