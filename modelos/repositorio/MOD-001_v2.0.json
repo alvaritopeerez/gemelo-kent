@@ -1,0 +1,50 @@
+{
+ "id": "MOD-001",
+ "version": "2.0",
+ "fecha_calibracion": "2026-12-06T15:49:37Z",
+ "fuente_datos": "historico_ea",
+ "periodo": {
+  "inicio": "2010-02-23 15:45:00+00:00",
+  "fin": "2026-12-06 15:15:00+00:00",
+  "pasos": 588479,
+  "anios_hidrologicos": 18,
+  "fuente": "EA Hydrology API (series qualified) desde 2010"
+ },
+ "parametros": {
+  "coeficientes": [
+   0.002047553434218284,
+   -0.006998834924711216,
+   0.02197151673368481
+  ],
+  "terminos": [
+   "1",
+   "h",
+   "P"
+  ],
+  "biblioteca": "lineal",
+  "retardo_pasos": 7,
+  "umbral_stlsq": 0.02,
+  "ecuacion": "dh/dt [m/15min] = +0.00205·1 -0.00700·h +0.02197·P"
+ },
+ "biblioteca_elegida": "lineal",
+ "validacion": {
+  "lineal": {
+   "meses_con_crecida": 188,
+   "nse_mediana": 0.5552415451284489,
+   "pct_meses_nse_mayor_05": 57.97872340425532
+  },
+  "completa": {
+   "meses_con_crecida": 188,
+   "nse_mediana": 0.4764605148483994,
+   "pct_meses_nse_mayor_05": 48.93617021276596
+  }
+ },
+ "rango_validado_m": [
+  0.128,
+  2.688
+ ],
+ "rango_nominal_m": [
+  0.18,
+  1.2
+ ]
+}

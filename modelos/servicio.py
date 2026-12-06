@@ -201,25 +201,26 @@ class Motor:
                 fc = self.ultimos.get("KNT_CUE.rainfall_fcst_3h", {})
                 lluvia_prev = fc.get("v") if fc.get("q") == 0 else None
                 subida = float(df["VB"].iloc[-1] - df["VB"].iloc[-5]) if not pd.isna(df["VB"].iloc[-5]) else 0.0
-                dec = N.decidir(float(obs), subida, p1, p2, m1.sigma, m2.sigma, lluvia_prev, var, extra)
+                s1, s2 = m1.sigma_en(float(obs)), m2.sigma_en(float(obs))
+                dec = N.decidir(float(obs), subida, p1, p2, s1, s2, lluvia_prev, var, extra)
                 estado, self.racha_bajada = N.confirmar_bajada(self.estado_publicado, dec["estado"], self.racha_bajada)
                 if estado != dec["estado"]:
                     extra = extra + [f"Se mantiene {N.ESTADOS[estado]} aunque los datos ya apuntan a {dec['estado_texto']}: "
                                      f"la bajada se confirma tras {N.CICLOS_CONFIRMAR_BAJADA} lecturas seguidas "
                                      f"(van {self.racha_bajada})."]
-                    dec = N.decidir(float(obs), subida, p1, p2, m1.sigma, m2.sigma, lluvia_prev, var, extra,
+                    dec = N.decidir(float(obs), subida, p1, p2, s1, s2, lluvia_prev, var, extra,
                                     estado_minimo=estado)
                 self._cambio_variante = var != getattr(self, "_variante_previa", var)
                 self._variante_previa = var
-                res.update({"pred_1h": p1, "pred_2h": p2, "sigma_1h": m1.sigma, "sigma_2h": m2.sigma,
+                res.update({"pred_1h": p1, "pred_2h": p2, "sigma_1h": s1, "sigma_2h": s2,
                             "variante": var, **dec})
                 comunes = {"fuente": "GD", "modelo": "MOD-002", "version": self.mod002["version"], "variante": var}
                 publicar(mqtt, tema("GD.KENT_VB.level_pred_1h"), mensaje(
                     "GD.KENT_VB.level_pred_1h", round(p1, 3), 0, 0, ts, objetivo=str(t + timedelta(hours=1)),
-                    intervalo90=[round(p1 - 1.645 * m1.sigma, 3), round(p1 + 1.645 * m1.sigma, 3)], **comunes))
+                    intervalo90=[round(p1 - 1.645 * s1, 3), round(p1 + 1.645 * s1, 3)], **comunes))
                 publicar(mqtt, tema("GD.KENT_VB.level_pred_2h"), mensaje(
                     "GD.KENT_VB.level_pred_2h", round(p2, 3), 0, 0, ts, objetivo=str(t + timedelta(hours=2)),
-                    intervalo90=[round(p2 - 1.645 * m2.sigma, 3), round(p2 + 1.645 * m2.sigma, 3)], **comunes))
+                    intervalo90=[round(p2 - 1.645 * s2, 3), round(p2 + 1.645 * s2, 3)], **comunes))
                 publicar(mqtt, tema("GD.KENT_VB.p_aviso_2h"), mensaje(
                     "GD.KENT_VB.p_aviso_2h", round(dec["p_aviso_2h"], 3), 0, 0, ts, fuente="GD", modelo="MOD-003"))
                 publicar(mqtt, tema("GD.KENT.state"), mensaje(

@@ -90,6 +90,17 @@ class ARX:
     intercepto: float
     sigma: float
     aguas_arriba: list[str]
+    sigma_por_tramos: list | None = None   # v2.0: σ en subida por tramos de nivel de Victoria Bridge
+
+    def sigma_en(self, nivel: float | None) -> float:
+        """σ de la previsión para el nivel actual. El error crece con el nivel,
+        así que la v2.0 la guarda por tramos; la v1.1 tiene una sola."""
+        if not self.sigma_por_tramos or nivel is None:
+            return self.sigma
+        for t in self.sigma_por_tramos:
+            if t["desde_m"] <= nivel < t["hasta_m"]:
+                return t["sigma_m"]
+        return self.sigma_por_tramos[-1]["sigma_m"]
 
     def predecir_delta(self, X: pd.DataFrame) -> np.ndarray:
         Z = (X[self.variables].to_numpy(float) - np.array(self.media)) / np.array(self.escala)
@@ -103,7 +114,7 @@ class ARX:
 
     @classmethod
     def de_dict(cls, d: dict) -> "ARX":
-        return cls(**{k: d[k] for k in cls.__dataclass_fields__})
+        return cls(**{k: d[k] for k in cls.__dataclass_fields__ if k in d})
 
 
 def ajustar_arx(df: pd.DataFrame, horizonte_pasos: int, aguas_arriba: list[str], alfa: float = 10.0,
