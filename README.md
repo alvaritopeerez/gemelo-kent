@@ -67,6 +67,8 @@ conectores/                   un conector por sistema externo: Environment Agenc
 historian/                    del bus a InfluxDB, con V, Q, K y marca de ensayo
 modelos/                      MOD-001 a MOD-004, calibración, servicio y repositorio versionado
 datos_historicos/             series de 15 min de la EA desde 2010 (Hydrology API), comprimidas
+maqueta/geografia/            relieve (Terrain Tiles, AWS) y ríos, edificios y viales (OpenStreetMap) de la maqueta 3D
+servicios/web/vendor/         three.js r170 (MIT), servido por el gemelo para que el visor funcione sin Internet
 servicios/                    alertas, recomendación, maqueta, salud, auditoría e interfaz web
 maqueta/                      estructura jerárquica, generador y modelo glTF
 grafana/                      fuente de datos y cuadro de mando aprovisionados
