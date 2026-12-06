@@ -96,7 +96,8 @@ switch ($orden) {
     # "demo": las primeras 8 h y media de la grabación pasan en medio minuto y la crecida llega a AVISO en unos 2 min.
     $env:RAPIDO_HASTA = if ($arg -eq "demo") { "2026-11-30T12:30:00Z" } else { "" }
     # Cada ensayo empieza limpio: los datos del ensayo anterior se borran (los de producción no se tocan).
-    docker compose @DEV down -v 2>$null
+    # Sin redirigir la salida: en Windows PowerShell, con "Stop", redirigir el stderr de docker lo convierte en error.
+    docker compose @DEV down -v
     docker compose @DEV up -d --build
     Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"
   }
