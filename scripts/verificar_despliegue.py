@@ -120,6 +120,25 @@ def paneles_vacios(grafana, uid, env, opcionales):
     return vacios, len(tablero.get("panels", []))
 
 
+def estado_en_grafana(grafana, uid, env):
+    """Último valor del panel «Estado hidrológico», con el rango del propio tablero."""
+    auth = (leer_env(env, "GRAFANA_ADMIN_USER", "admin"), leer_env(env, "GRAFANA_ADMIN_PASS"))
+    c, d = pedir(f"{grafana}/api/dashboards/uid/{uid}", usuario=auth[0], clave=auth[1])
+    if c != 200:
+        return None
+    tablero = d["dashboard"]
+    panel = next(p for p in tablero["panels"] if p["title"].startswith("Estado"))
+    cuerpo = {"from": a_ms(tablero["time"]["from"]), "to": a_ms(tablero["time"]["to"]),
+              "queries": [{**t, "intervalMs": 60000, "maxDataPoints": 500} for t in panel["targets"]]}
+    c, r = pedir(f"{grafana}/api/ds/query", "POST", cuerpo, usuario=auth[0], clave=auth[1])
+    for res in ((r or {}).get("results") or {}).values():
+        for marco in res.get("frames", []):
+            valores = [x for x in marco.get("data", {}).get("values", [[]])[-1] if x is not None]
+            if valores:
+                return valores[-1]
+    return None
+
+
 def senales(base):
     c, d = pedir(base + "/api/estado", usuario="admin", clave="admin-kent")
     return (d or {}).get("datos", {}).get("senales", {}) if c == 200 else {}
@@ -200,6 +219,11 @@ def ensayo(base="http://localhost:8100", modelos="http://localhost:8101", grafan
         comprobar("el técnico de guardia acepta la recomendación (lazo de retorno)", c == 200, f"código {c}")
 
     grafana_con_datos(grafana, "kent-ensayo", ".env.dev", opcionales=(9,))
+
+    def misma_vista():
+        g, e = estado_en_grafana(grafana, "kent-ensayo", ".env.dev"), (senales(base).get("GD.KENT.state") or {}).get("v")
+        return g is not None and e is not None and int(g) == int(e) and f"estado {int(e)} en la interfaz y en Grafana"
+    esperar("Grafana y la interfaz muestran el mismo estado", misma_vista, 60, 5)
 
     # Paso 5 de la demo: corte de comunicación provocado en Bowston.
     c, _ = pedir(base + "/api/ensayo", "POST", {"tag": "KENT_BOW.level", "modo": "corte", "duracion_s": 300},

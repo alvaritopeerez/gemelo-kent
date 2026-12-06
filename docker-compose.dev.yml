@@ -13,7 +13,10 @@ services:
       # Por defecto se reproduce la crecida real del 30/11/2026 (2,32 m en
       # Victoria Bridge) a 120×: cada paso de 15 min dura 7,5 s.
       FACTOR_REPRODUCCION: ${FACTOR_ENSAYO:-120}
+      # La reproducción se detiene cuando la crecida ya ha pasado (el río vuelve a 1,6 m), unos 27 min
+      # después de arrancar; así la interfaz y el tablero de Grafana terminan mostrando lo mismo.
       REPRODUCIR_DESDE: ${REPRODUCIR_DESDE:-2026-11-30T04:00:00Z}
+      REPRODUCIR_HASTA: ${REPRODUCIR_HASTA:-2026-12-02T18:00:00Z}
       RAPIDO_HASTA: ${RAPIDO_HASTA:-}
   conector-openmeteo:
     environment:

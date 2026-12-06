@@ -90,7 +90,7 @@ Path(__file__).with_name("dashboards").joinpath("kent.json").write_text(json.dum
 
 ensayo = json.loads(json.dumps(tablero))
 ensayo.update({"uid": "kent-ensayo", "title": "Gemelo digital · río Kent · ENSAYO (crecida del 30/11)", "refresh": "5s",
-               "time": {"from": "2026-11-30T04:00:00.000Z", "to": "2026-12-01T06:00:00.000Z"}})
+               "time": {"from": "2026-11-30T04:00:00.000Z", "to": "2026-12-02T18:00:00.000Z"}})
 # Grafana no aplica el «tiempo relativo» de un panel cuando el tablero tiene un rango absoluto,
 # así que la salud lleva su propio filtro de tiempo en la consulta: latidos de los últimos 5 minutos.
 for pnl in ensayo["panels"]:

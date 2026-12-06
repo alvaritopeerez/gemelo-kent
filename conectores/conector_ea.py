@@ -47,6 +47,7 @@ LAGO = Path(os.environ.get("LAGO", "/lago"))
 DATOS_MUESTRA = Path(os.environ.get("DATOS_MUESTRA", "/datos_muestra"))
 FACTOR = float(os.environ.get("FACTOR_REPRODUCCION", "60"))
 REPRODUCIR_DESDE = os.environ.get("REPRODUCIR_DESDE", "")  # ISO 8601; vacío = desde el principio
+REPRODUCIR_HASTA = os.environ.get("REPRODUCIR_HASTA", "")  # ISO 8601; vacío = hasta el final de la grabación
 # Modo demo: las lecturas anteriores a RAPIDO_HASTA pasan a FACTOR_RAPIDO para llenar
 # la ventana de los modelos en segundos; a partir de ahí, a FACTOR (la parte que se enseña).
 RAPIDO_HASTA = os.environ.get("RAPIDO_HASTA", "")
@@ -288,7 +289,8 @@ class Conector:
                 lecturas.setdefault(m, {})[it["dateTime"]] = it.get("value")
         por_measure = {d["origen"]["measure"]: d for d in self.tags}
         eventos = sorted((ts, m, v) for m, serie in lecturas.items() if m in por_measure
-                         for ts, v in serie.items() if not REPRODUCIR_DESDE or ts >= REPRODUCIR_DESDE)
+                         for ts, v in serie.items()
+                         if (not REPRODUCIR_DESDE or ts >= REPRODUCIR_DESDE) and (not REPRODUCIR_HASTA or ts <= REPRODUCIR_HASTA))
         if not eventos:
             log.error("no hay datos en %s para reproducir", DATOS_MUESTRA)
             while parada.activa:

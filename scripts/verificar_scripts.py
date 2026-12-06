@@ -53,11 +53,15 @@ choques = [k for k in puertos if prod[k] == dev.get(k)]
 comprobar("el ensayo no comparte puertos con producción", bool(puertos) and not choques and all(k in dev for k in puertos),
           ", ".join(f"{k}: {prod[k]} / {dev.get(k)}" for k in puertos))
 
-desde = re.search(r"REPRODUCIR_DESDE:\s*\$\{REPRODUCIR_DESDE:-([^}]+)\}", leer("docker-compose.dev.yml")).group(1)
+dev_yml = leer("docker-compose.dev.yml")
+desde = re.search(r"REPRODUCIR_DESDE:\s*\$\{REPRODUCIR_DESDE:-([^}]+)\}", dev_yml).group(1)
+hasta = re.search(r"REPRODUCIR_HASTA:\s*\$\{REPRODUCIR_HASTA:-([^}]+)\}", dev_yml).group(1)
 tablero = json.loads(leer("grafana/dashboards_ensayo/kent.json"))
 t = tablero["time"]
-comprobar("el tablero del ensayo mira al día que se reproduce",
-          not t["from"].startswith("now") and t["from"][:13] <= desde[:13] < t["to"][:13], f"{t['from']} a {t['to']}; reproduce desde {desde}")
+# Si la reproducción siguiera después del final del tablero, Grafana se quedaría en un estado y la interfaz en otro.
+comprobar("el tablero del ensayo cubre toda la reproducción",
+          not t["from"].startswith("now") and t["from"][:16] <= desde[:16] and hasta[:16] <= t["to"][:16],
+          f"tablero {t['from']} a {t['to']}; reproducción {desde} a {hasta}")
 salud = [p for p in tablero["panels"] if "Salud" in p["title"]]
 comprobar("la salud del ensayo se consulta en tiempo real (no con el rango del tablero)",
           bool(salud) and all("now()" in t["query"] and "$timeFilter" not in t["query"] for p in salud for t in p["targets"]))
