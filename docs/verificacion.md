@@ -35,7 +35,7 @@ Resultados de las pruebas del 05/12/2026 y siguientes.
 | REQ-0043 | cumple | Publicación anónima: «Connection Refused: not authorised». El usuario conector publica en kendal/GD/KENT/… y el suscriptor no recibe nada (código 27, tiempo agotado); el administrador sí (código 0). |
 | REQ-0044 | cumple | Inspección: puertos publicados en 127.0.0.1; consultas externas a https://. |
 | REQ-0045 | no cumple | TLS en el bus y en la web preparado en mosquitto.conf pero no activado. |
-| REQ-0050 | pendiente |  |
+| REQ-0050 | cumple | GitHub Actions en una máquina Ubuntu limpia (06/12/2026): construcción, producción con datos reales, ensayo hasta AVISO, pruebas, copia y parada ordenada. https://github.com/alvaritopeerez/gemelo-kent/actions/runs/47654704738 |
 | REQ-0051 | cumple | Copia portable de InfluxDB y del lago; restauración en una base aparte con el mismo número de puntos (13 688 frente a 13 688). |
 | REQ-0052 | cumple | Proyecto kent-dev en paralelo a producción (puertos 81xx, volúmenes propios) reproduciendo 5 371 lecturas reales desde el 30/11 04:00 a 120×. |
 | REQ-0053 | cumple | `gemelo.ps1 pruebas`: 32 pruebas superadas dentro del contenedor (06/12/2026). |
