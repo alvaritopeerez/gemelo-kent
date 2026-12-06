@@ -53,7 +53,7 @@ def diagnosticar(estado: dict) -> list[dict]:
             hallazgos.append(_h("FM-01", m.get("elemento"), [tag],
                                 f"Q=1 desde {m.get('ts')} ({m.get('motivo', 'sin detalle')})."))
         elif m.get("k") == 20:
-            hallazgos.append(_h("FM-02", m.get("elemento"), [tag], f"Mismo valor ({m.get('v')}) durante más de 6 h."))
+            hallazgos.append(_h("FM-02", m.get("elemento"), [tag], f"Mismo valor ({m.get('v')}) en 96 lecturas seguidas (24 h)."))
         elif m.get("k") in (30, 40, 50):
             hallazgos.append(_h("FM-03", m.get("elemento"), [tag], f"K={m.get('k')} con v={m.get('v')}."))
 

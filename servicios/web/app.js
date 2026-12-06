@@ -4,6 +4,15 @@ const coma = (x, d = 2) => (x === null || x === undefined || Number.isNaN(x)) ? 
 const COLORES = { ok: "#2e7d32", incoherente: "#e07000", comunicacion: "#c00000", sin_datos: "#8a949e" };
 const NIVELES = ["KENT_VB.level", "KENT_BOW.level", "SPRINT_SM.level", "MINT_MB.level"];
 const COLOR_TAG = { "KENT_VB.level": "#1f4e79", "KENT_BOW.level": "#5b9bd5", "SPRINT_SM.level": "#70ad47", "MINT_MB.level": "#ed7d31" };
+// Edad del dato junto a cada valor (sesión 12): «1,42 m (hace 26 min)» no es lo mismo que «hace 4 s».
+function hace(ts) {
+  const s = (Date.now() - Date.parse(ts)) / 1000;
+  if (!Number.isFinite(s)) return "";
+  if (s < 90) return `hace ${Math.max(0, Math.round(s))} s`;
+  if (s < 5400) return `hace ${Math.round(s / 60)} min`;
+  if (s < 172800) return `hace ${Math.round(s / 3600)} h`;
+  return `hace ${Math.round(s / 86400)} días`;
+}
 let yo = { rol: "usuario" };
 let estadoActual = {};
 
@@ -37,7 +46,7 @@ function pintarEstado(d) {
   $("#c-p2").textContent = s["GD.KENT_VB.level_pred_2h"] ? `${coma(s["GD.KENT_VB.level_pred_2h"].v)} m` : "—";
   const p = s["GD.KENT_VB.p_aviso_2h"];
   $("#c-prob").textContent = p ? `${Math.round(p.v * 100)} %` : "—";
-  $("#c-ts").textContent = vb ? `Última lectura: ${vb.ts} (Q=${vb.q}, K=${vb.k})` : "";
+  $("#c-ts").textContent = vb ? `Última lectura: ${vb.ts}, ${hace(vb.ts)} (Q=${vb.q}, K=${vb.k})` : "";
   pintarRecomendacion(d.recomendacion);
   const tb = $("#tabla-senales tbody");
   tb.innerHTML = "";
@@ -47,7 +56,7 @@ function pintarEstado(d) {
     const tr = document.createElement("tr");
     const v = typeof m.v === "number" ? coma(m.v, 3) : (m.v ?? "—");
     tr.innerHTML = `<td>${t}${m.ensayo ? " <em>(ensayo)</em>" : ""}</td><td>${v} ${m.unidad || ""}</td>
-      <td class="${m.q ? "mal" : ""}">${m.q}</td><td class="${m.k ? "mal" : ""}">${m.k}</td><td>${m.ts}</td>`;
+      <td class="${m.q ? "mal" : ""}">${m.q}</td><td class="${m.k ? "mal" : ""}">${m.k}</td><td>${m.ts} <span class="edad">(${hace(m.ts)})</span></td>`;
     tb.appendChild(tr);
   });
 }

@@ -61,6 +61,7 @@ class Motor:
         self.previsiones_1h: dict[pd.Timestamp, float] = {}
         self.residuos_1h: list[float] = []
         self.estado_publicado: int | None = None
+        self.racha_bajada = 0
         self.diag_activos: dict[str, dict] = {}
         self.resultado: dict = {}
         self.recargar()
@@ -201,6 +202,13 @@ class Motor:
                 lluvia_prev = fc.get("v") if fc.get("q") == 0 else None
                 subida = float(df["VB"].iloc[-1] - df["VB"].iloc[-5]) if not pd.isna(df["VB"].iloc[-5]) else 0.0
                 dec = N.decidir(float(obs), subida, p1, p2, m1.sigma, m2.sigma, lluvia_prev, var, extra)
+                estado, self.racha_bajada = N.confirmar_bajada(self.estado_publicado, dec["estado"], self.racha_bajada)
+                if estado != dec["estado"]:
+                    extra = extra + [f"Se mantiene {N.ESTADOS[estado]} aunque los datos ya apuntan a {dec['estado_texto']}: "
+                                     f"la bajada se confirma tras {N.CICLOS_CONFIRMAR_BAJADA} lecturas seguidas "
+                                     f"(van {self.racha_bajada})."]
+                    dec = N.decidir(float(obs), subida, p1, p2, m1.sigma, m2.sigma, lluvia_prev, var, extra,
+                                    estado_minimo=estado)
                 self._cambio_variante = var != getattr(self, "_variante_previa", var)
                 self._variante_previa = var
                 res.update({"pred_1h": p1, "pred_2h": p2, "sigma_1h": m1.sigma, "sigma_2h": m2.sigma,

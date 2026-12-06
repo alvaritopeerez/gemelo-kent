@@ -76,6 +76,23 @@ def test_diagnostico_modos_de_fallo():
     assert [x["codigo"] for x in h2] == ["FM-05"]
 
 
+def test_subir_es_inmediato_y_bajar_se_confirma():
+    """Histéresis temporal del estado (sesión 12): el aviso no parpadea."""
+    assert N.confirmar_bajada(None, 2, 0) == (2, 0)
+    assert N.confirmar_bajada(1, 2, 0) == (2, 0)          # subir: inmediato
+    estado, racha = 2, 0
+    for propuesto in (1, 1, 1):                           # tres lecturas pidiendo bajar
+        estado, racha = N.confirmar_bajada(estado, propuesto, racha)
+        assert estado == 2
+    estado, racha = N.confirmar_bajada(estado, 2, racha)  # vuelve a subir: se corta la racha
+    assert (estado, racha) == (2, 0)
+    for _ in range(N.CICLOS_CONFIRMAR_BAJADA):
+        estado, racha = N.confirmar_bajada(estado, 0, racha)
+    assert (estado, racha) == (0, 0)
+    d = N.decidir(1.3, 0.0, 1.3, 1.3, 0.02, 0.04, 0.0, "completo", estado_minimo=2)
+    assert d["estado"] == 2 and d["estado_texto"] == "AVISO"
+
+
 def test_api_de_modelos_documentada_y_ejecutable():
     """La página /docs necesita /openapi.json; y las entradas de MOD-002 y
     MOD-001 tienen que llegar como cuerpo JSON, no como parámetros sueltos."""

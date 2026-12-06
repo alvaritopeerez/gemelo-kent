@@ -292,8 +292,26 @@ def minutos_hasta(obs: float, p1: float, p2: float, umbral: float) -> int | None
     return None
 
 
+CICLOS_CONFIRMAR_BAJADA = 4   # 4 lecturas de 15 min: una hora
+
+
+def confirmar_bajada(publicado: int | None, propuesto: int, racha: int,
+                     n: int = CICLOS_CONFIRMAR_BAJADA) -> tuple[int, int]:
+    """Subir de estado es inmediato; bajar exige que el estado más bajo se
+    repita en n ciclos seguidos. Es la confirmación de la sesión 12 (ISA-18.2):
+    evita que el aviso se encienda y se apague cuando el río ronda un umbral.
+    Devuelve (estado que se publica, racha de ciclos pidiendo bajar)."""
+    if publicado is None or propuesto >= publicado:
+        return propuesto, 0
+    racha += 1
+    if racha >= n:
+        return propuesto, 0
+    return publicado, racha
+
+
 def decidir(obs: float, subida_1h: float, p1: float, p2: float, sigma1: float, sigma2: float,
-            lluvia_prev_3h: float | None, variante: str, fundamentos_extra: list[str] | None = None) -> dict:
+            lluvia_prev_3h: float | None, variante: str, fundamentos_extra: list[str] | None = None,
+            estado_minimo: int | None = None) -> dict:
     p_aviso = max(prob_superar(p1, sigma1, UMBRAL_AVISO), prob_superar(p2, sigma2, UMBRAL_AVISO))
     p_alerta = max(prob_superar(p1, sigma1, UMBRAL_ALERTA), prob_superar(p2, sigma2, UMBRAL_ALERTA))
     if obs >= UMBRAL_ALERTA or p_alerta >= 0.5:
@@ -304,6 +322,8 @@ def decidir(obs: float, subida_1h: float, p1: float, p2: float, sigma1: float, s
         estado = 1
     else:
         estado = 0
+    if estado_minimo is not None and estado_minimo > estado:
+        estado = estado_minimo   # bajada pendiente de confirmar
 
     umbral_ref = UMBRAL_ALERTA if estado == 3 else UMBRAL_AVISO
     t_umbral = minutos_hasta(obs, p1, p2, umbral_ref)
