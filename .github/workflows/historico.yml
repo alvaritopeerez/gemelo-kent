@@ -1,0 +1,30 @@
+# Descarga el histórico de 15 minutos de la Hydrology API de la EA (desde 2010)
+# y lo guarda en datos_historicos/. Se lanza a mano (pestaña Actions) o al
+# cambiar el script. Los ficheros los usa modelos/calibrar_historico.py.
+name: Descargar el histórico de la EA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/descargar_historico.py]
+
+permissions:
+  contents: write
+
+jobs:
+  descargar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar las siete series
+        run: python3 scripts/descargar_historico.py 2010
+      - name: Guardar en el repositorio
+        run: |
+          ls -la datos_historicos
+          git config user.name "Álvaro Pérez Otero"
+          git config user.email "alvaro@localhost"
+          git add datos_historicos
+          git commit -m "Histórico de 15 min de la EA (Hydrology API) desde 2010" || echo "sin cambios"
+          git push
