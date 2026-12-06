@@ -58,6 +58,55 @@ def esperar(nombre, funcion, limite_s, cada_s=10):
     return None
 
 
+def leer_env(fichero, clave, defecto=""):
+    try:
+        for linea in open(fichero, encoding="utf-8"):
+            if linea.startswith(clave + "="):
+                return linea.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return defecto
+
+
+def a_ms(t):
+    """Grafana acepta 'now-2d' tal cual; las fechas absolutas, en milisegundos."""
+    if t.startswith("now"):
+        return t
+    from datetime import datetime
+    return str(int(datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() * 1000))
+
+
+def grafana_con_datos(grafana, uid, env, opcionales=()):
+    """Cada panel del tablero, consultado igual que lo hace Grafana (su rango de
+    tiempo, su consulta), tiene que devolver algún valor. Así se ve un «No data»
+    sin abrir el navegador."""
+    auth = (leer_env(env, "GRAFANA_ADMIN_USER", "admin"), leer_env(env, "GRAFANA_ADMIN_PASS"))
+    c, d = pedir(f"{grafana}/api/dashboards/uid/{uid}", usuario=auth[0], clave=auth[1])
+    if c != 200:
+        comprobar(f"Grafana sirve el tablero {uid}", False, f"código {c}")
+        return
+    tablero = d["dashboard"]
+    vacios = []
+    for panel in tablero.get("panels", []):
+        if not panel.get("targets"):
+            continue
+        desde = "now-" + panel["timeFrom"] if panel.get("timeFrom") else tablero["time"]["from"]
+        hasta = "now" if panel.get("timeFrom") else tablero["time"]["to"]
+        cuerpo = {"from": a_ms(desde), "to": a_ms(hasta),
+                  "queries": [{**t, "datasource": t.get("datasource"), "intervalMs": 60000, "maxDataPoints": 500} for t in panel["targets"]]}
+        c, r = pedir(f"{grafana}/api/ds/query", "POST", cuerpo, usuario=auth[0], clave=auth[1])
+        n = 0
+        for res in ((r or {}).get("results") or {}).values():
+            for marco in res.get("frames", []):
+                valores = marco.get("data", {}).get("values", [])
+                if len(valores) > 1:
+                    n += sum(1 for x in valores[-1] if x is not None)
+        if n == 0 and panel["id"] not in opcionales:
+            vacios.append(panel["title"])
+    comprobar(f"todos los paneles de Grafana ({uid}) tienen datos", not vacios,
+              "sin datos: " + "; ".join(vacios) if vacios else f"{len(tablero.get('panels', []))} paneles")
+
+
 def senales(base):
     c, d = pedir(base + "/api/estado", usuario="admin", clave="admin-kent")
     return (d or {}).get("datos", {}).get("senales", {}) if c == 200 else {}
@@ -109,9 +158,11 @@ def produccion(base="http://localhost:8000", modelos="http://localhost:8001", gr
     comprobar("el historian guarda la serie (48 h)", n > 50, f"{n} puntos")
     c, d = pedir(grafana + "/api/health")
     comprobar("Grafana en marcha", c == 200, f"código {c}")
+    # El panel 9 (muestras con K distinto de 0) puede estar vacío con razón: significa que no hay anomalías.
+    grafana_con_datos(grafana, "kent", ".env", opcionales=(9,))
 
 
-def ensayo(base="http://localhost:8100", modelos="http://localhost:8101"):
+def ensayo(base="http://localhost:8100", modelos="http://localhost:8101", grafana="http://localhost:3100"):
     print("== Ensayo: crecida real del 30/11 reproducida a 120x ==")
     esperar("la interfaz de ensayo responde", lambda: pedir(base + "/entrar")[0] == 200 and "200", 180, 5)
     comunes(base, modelos)
@@ -134,6 +185,30 @@ def ensayo(base="http://localhost:8100", modelos="http://localhost:8101"):
                      {"decision": "aceptada", "comentario": "prueba automática en GitHub Actions"},
                      usuario="guardia", clave="guardia-kent")
         comprobar("el técnico de guardia acepta la recomendación (lazo de retorno)", c == 200, f"código {c}")
+
+    grafana_con_datos(grafana, "kent-ensayo", ".env.dev", opcionales=(9,))
+
+    # Paso 5 de la demo: corte de comunicación provocado en Bowston.
+    c, _ = pedir(base + "/api/ensayo", "POST", {"tag": "KENT_BOW.level", "modo": "corte", "duracion_s": 300},
+                 usuario="admin", clave="admin-kent")
+    comprobar("el administrador provoca un corte en Bowston", c == 200, f"código {c}")
+
+    def bowston_q1():
+        m = senales(base).get("KENT_BOW.level") or {}
+        return m.get("q") == 1 and f"Bowston Q=1 ({m.get('motivo')})"
+    esperar("Bowston pasa a Q=1", bowston_q1, 120, 3)
+
+    def variante_reducida():
+        p = senales(base).get("GD.KENT_VB.level_pred_1h") or {}
+        return p.get("variante") == "reducido" and f"previsión {p.get('v')} m con la variante reducida"
+    esperar("la previsión sigue, con la variante reducida", variante_reducida, 120, 3)
+
+    def fm01():
+        c, d = pedir(base + "/api/alertas", usuario="admin", clave="admin-kent")
+        t = [a.get("titulo", "") for a in (d or {}).get("datos", []) if "FM-01" in a.get("titulo", "")]
+        return t and t[0]
+    esperar("MOD-004 diagnostica FM-01", fm01, 120, 3)
+    pedir(base + "/api/ensayo", "POST", {"tag": "KENT_BOW.level", "modo": "fin"}, usuario="admin", clave="admin-kent")
 
 
 if __name__ == "__main__":

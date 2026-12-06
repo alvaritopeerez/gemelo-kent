@@ -216,7 +216,9 @@ class Conector:
         if k not in (vqk.K_OK,):
             log.warning("%s v=%s K=%d (%s)", tag, valor, k, vqk.TEXTO_K.get(k))
 
-    def _fallo_comunicacion(self, definicion: dict, error: str, es_ensayo: bool):
+    def _fallo_comunicacion(self, definicion: dict, error: str, es_ensayo: bool, ts: str | None = None):
+        """ts: en reproducción, la hora de la grabación, para que el Q=1 caiga en la
+        misma línea de tiempo que el resto de lecturas del ensayo."""
         tag = definicion["tag"]
         if not self.fallo[tag]:
             log.error("fallo de comunicación en %s: %s", tag, error)
@@ -226,7 +228,7 @@ class Conector:
                           elemento=definicion["elemento"], datos={"ensayo": es_ensayo})
         self.fallo[tag] = True
         previo = self.ultimo_msg.get(tag, {}).get("body", {})
-        m = mensaje(tag, previo.get("v"), vqk.Q_FALLO, previo.get("k", vqk.K_NO_INIC), ahora_iso(),
+        m = mensaje(tag, previo.get("v"), vqk.Q_FALLO, previo.get("k", vqk.K_NO_INIC), ts or ahora_iso(),
                     fuente="EA", elemento=definicion["elemento"], motivo="comunicacion",
                     **({"ensayo": True} if es_ensayo else {}))
         publicar(self.mqtt, tema(tag), m)
@@ -307,7 +309,7 @@ class Conector:
             reloj_previo = reloj
             d = por_measure[measure]
             if self._ensayo(d["tag"]) and self.ensayos[d["tag"]]["modo"] == "corte":
-                self._fallo_comunicacion(d, "corte de comunicación provocado (ensayo)", True)
+                self._fallo_comunicacion(d, "corte de comunicación provocado (ensayo)", True, ts=ts)
                 continue
             self.fallo[d["tag"]] = False
             self._procesar(d, v, ts, reloj=reloj)

@@ -23,12 +23,16 @@ jobs:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
 
+      - name: Comprobaciones de los scripts de operación (Windows y Linux)
+        run: python3 scripts/verificar_scripts.py
+
       - name: Datos de la máquina de prueba
         run: |
           uname -a
           nproc; free -h
           docker version --format 'Docker {{.Server.Version}}'
           docker compose version
+          pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
 
       - name: Arrancar producción (datos en vivo de la EA)
         run: |
@@ -42,18 +46,25 @@ jobs:
       - name: Pruebas automatizadas dentro del contenedor
         run: ./gemelo.sh pruebas
 
-      - name: Arrancar el entorno de ensayo en paralelo
+      # El ensayo y la copia se lanzan con el script de Windows (PowerShell), que es el que usa el autor.
+      - name: Arrancar el entorno de ensayo en paralelo (gemelo.ps1)
         run: |
-          ./gemelo.sh ensayo-arrancar demo
+          pwsh -NoProfile -File ./gemelo.ps1 ensayo-arrancar demo
           docker compose -p kent-dev ps
 
-      - name: Comprobar el ensayo (crecida del 30/11, NORMAL a AVISO)
+      - name: Comprobar el ensayo (crecida del 30/11, NORMAL a AVISO, Grafana y corte de Bowston)
         run: python3 scripts/verificar_despliegue.py ensayo
 
-      - name: Copia de seguridad de producción
+      - name: Copia de seguridad de producción (gemelo.ps1)
         run: |
-          ./gemelo.sh copia
+          pwsh -NoProfile -File ./gemelo.ps1 copia
           ls -R copias | head -20
+
+      - name: Validación en operación (sin pares todavía, pero no debe fallar)
+        run: ./gemelo.sh validar "$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: Parar el ensayo (gemelo.ps1)
+        run: pwsh -NoProfile -File ./gemelo.ps1 ensayo-parar
 
       - name: Parada ordenada y códigos de salida
         run: |
