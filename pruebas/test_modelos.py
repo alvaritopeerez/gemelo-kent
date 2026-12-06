@@ -62,13 +62,19 @@ def test_diagnostico_modos_de_fallo():
     ult = {"KENT_VB.level": {"q": 0, "k": 0, "ts": "x", "elemento": "SEN-730506-NIV"},
            "KENT_BOW.level": {"q": 1, "k": 0, "ts": "x", "elemento": "SEN-730120-NIV", "motivo": "comunicacion"},
            "MINT_MB.level": {"q": 0, "k": 20, "v": 0.5, "ts": "x", "elemento": "SEN-730404-NIV"},
-           "SPRINT_SM.level": {"q": 0, "k": 50, "v": 3.0, "ts": "x", "elemento": "SEN-730203-NIV"}}
+           "SPRINT_SM.level": {"q": 0, "k": 50, "v": 3.0, "ts": "x", "elemento": "SEN-730203-NIV"},
+           "PLU_585022.rainfall": {"q": 1, "k": 1, "ts": "x", "elemento": "PLU-585022"}}
     h = diagnosticar({"ultimos": ult,
                       "cambio_1h": {"KENT_VB.level": 0.3, "KENT_BOW.level": 0.0, "SPRINT_SM.level": 0.01, "MINT_MB.level": 0.0},
                       "lluvia_3h": {"PLU_584772.rainfall": 0.0, "PLU_585512.rainfall": 0.2, "PLU_585022.rainfall": 12.0},
                       "residuos_1h": [-0.2, -0.25, -0.3], "sigma_1h": 0.02})
     codigos = {x["codigo"] for x in h}
     assert {"FM-01", "FM-02", "FM-03", "FM-04", "FM-06"} <= codigos
+    # FM-01 de un pluviómetro: no cambia la variante de MOD-002, solo la lluvia media
+    plu = next(x for x in h if x["codigo"] == "FM-01" and x["tags"] == ["PLU_585022.rainfall"])
+    assert "lluvia media" in plu["efecto"] and "variante" not in plu["accion"] and "no publica" in plu["evidencia"]
+    bow = next(x for x in h if x["codigo"] == "FM-01" and x["tags"] == ["KENT_BOW.level"])
+    assert "variante reducida" in bow["accion"] and "no responde" in bow["evidencia"]
     # FM-05 exige además que no llueva en la cuenca
     h2 = diagnosticar({"ultimos": {}, "cambio_1h": {"KENT_VB.level": 0.3, "KENT_BOW.level": 0.0,
                                                     "SPRINT_SM.level": 0.01, "MINT_MB.level": 0.0},

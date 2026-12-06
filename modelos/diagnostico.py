@@ -48,10 +48,17 @@ def diagnosticar(estado: dict) -> list[dict]:
     hallazgos = []
     ult = estado.get("ultimos", {})
 
+    motivos = {"comunicacion": "la API no responde", "sin_datos": "la estación no publica lecturas",
+               "obsoleto": "el último dato tiene más de cuatro periodos"}
     for tag, m in ult.items():
         if m.get("q") == 1:
-            hallazgos.append(_h("FM-01", m.get("elemento"), [tag],
-                                f"Q=1 desde {m.get('ts')} ({m.get('motivo', 'sin detalle')})."))
+            motivo = motivos.get(m.get("motivo")) or ("la estación no publica lecturas" if m.get("k") == 1 else "sin respuesta de la API")
+            h = _h("FM-01", m.get("elemento"), [tag], f"Q=1 desde {m.get('ts')} ({motivo}).")
+            if tag.endswith(".rainfall"):
+                # Un pluviómetro no es entrada directa de MOD-002: solo cambia la lluvia media.
+                h["efecto"] = "La lluvia media de la cuenca se calcula con los demás pluviómetros."
+                h["accion"] = "Se excluye de la lluvia media hasta que vuelva. Comprobar el estado del pluviómetro en la web de la EA."
+            hallazgos.append(h)
         elif m.get("k") == 20:
             hallazgos.append(_h("FM-02", m.get("elemento"), [tag], f"Mismo valor ({m.get('v')}) en 96 lecturas seguidas (24 h)."))
         elif m.get("k") in (30, 40, 50):
