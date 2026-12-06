@@ -31,7 +31,11 @@ def pedir(url, metodo="GET", cuerpo=None, usuario=None, clave=None):
         req.add_header("Authorization", "Basic " + base64.b64encode(f"{usuario}:{clave}".encode()).decode())
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
-            texto = r.read().decode()
+            crudo = r.read()
+            try:
+                texto = crudo.decode()
+            except UnicodeDecodeError:
+                return r.status, crudo  # ficheros binarios, como la maqueta kent.bin
             return r.status, (json.loads(texto) if texto.startswith(("{", "[")) else texto)
     except urllib.error.HTTPError as e:
         return e.code, None
