@@ -21,3 +21,7 @@ services:
   modelos:
     environment:
       MODO_CONECTOR: reproduccion
+  grafana:
+    # El tablero del ensayo mira al 30/11, que es cuando ocurrió la crecida que se reproduce.
+    volumes:
+      - ./grafana/dashboards_ensayo:/var/lib/grafana/dashboards:ro

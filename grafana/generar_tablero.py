@@ -1,5 +1,10 @@
-"""Genera grafana/dashboards/kent.json (cuadro de mando del gemelo).
-Se guarda generado en el repositorio; este script sirve para rehacerlo."""
+"""Genera grafana/dashboards/kent.json (cuadro de mando del gemelo) y su
+variante para el entorno de ensayo, grafana/dashboards_ensayo/kent.json.
+Se guardan generados en el repositorio; este script sirve para rehacerlos.
+
+El ensayo reproduce la crecida del 30/11 con sus marcas de tiempo reales,
+así que su tablero mira a ese día y no a «las últimas 48 h». Solo la salud
+del gemelo, que son latidos de ahora, se mira en los últimos minutos."""
 import json
 from pathlib import Path
 
@@ -82,4 +87,14 @@ tablero = {"uid": "kent", "title": "Gemelo digital · río Kent en Kendal", "tag
            "refresh": "1m", "schemaVersion": 39, "time": {"from": "now-2d", "to": "now+2h"}, "panels": paneles,
            "description": "Cuadro de mando del gemelo. Fuente: Environment Agency (OGL v3) y Open-Meteo."}
 Path(__file__).with_name("dashboards").joinpath("kent.json").write_text(json.dumps(tablero, indent=1, ensure_ascii=False), encoding="utf-8")
+
+ensayo = json.loads(json.dumps(tablero))
+ensayo.update({"uid": "kent-ensayo", "title": "Gemelo digital · río Kent · ENSAYO (crecida del 30/11)", "refresh": "5s",
+               "time": {"from": "2026-11-30T04:00:00.000Z", "to": "2026-12-01T06:00:00.000Z"}})
+for pnl in ensayo["panels"]:
+    if pnl["id"] == 4:
+        pnl["timeFrom"] = "5m"
+carpeta = Path(__file__).with_name("dashboards_ensayo")
+carpeta.mkdir(exist_ok=True)
+carpeta.joinpath("kent.json").write_text(json.dumps(ensayo, indent=1, ensure_ascii=False), encoding="utf-8")
 print("ok")
