@@ -3,6 +3,7 @@ con datos reales, que está en modelos/resultados)."""
 import math
 
 import numpy as np
+import pytest
 
 from modelos import nucleo as N
 from modelos.diagnostico import diagnosticar
@@ -73,3 +74,20 @@ def test_diagnostico_modos_de_fallo():
                                                     "SPRINT_SM.level": 0.01, "MINT_MB.level": 0.0},
                        "lluvia_3h": {"PLU_584772.rainfall": 0.0, "PLU_585512.rainfall": 0.2, "PLU_585022.rainfall": 0.0}})
     assert [x["codigo"] for x in h2] == ["FM-05"]
+
+
+def test_api_de_modelos_documentada_y_ejecutable():
+    """La página /docs necesita /openapi.json; y las entradas de MOD-002 y
+    MOD-001 tienen que llegar como cuerpo JSON, no como parámetros sueltos."""
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+    from modelos.servicio import Motor, crear_api
+
+    c = TestClient(crear_api(Motor()))
+    assert c.get("/openapi.json").status_code == 200
+    r = c.post("/modelos/MOD-002/ejecutar", json={"VB": [1.3] * 25, "BOW": [0.4] * 25, "SPR": [0.3] * 25,
+                                                  "MNT": [0.3] * 25, "P": [0.0] * 25})
+    assert r.status_code == 200 and abs(r.json()["pred_1h_m"] - 1.3) < 0.2
+    r = c.post("/modelos/MOD-001/simular", json={"h0": 0.3, "lluvia_mm_15min": [2.0] * 8 + [0.0] * 16})
+    assert r.status_code == 200 and len(r.json()["nivel_m"]) > 0

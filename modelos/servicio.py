@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pydantic import BaseModel
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -287,9 +288,25 @@ class Motor:
 
 # ---------------------------------------------------------------- API
 
+# Las entradas de la API van a nivel de módulo: con «from __future__ import
+# annotations», FastAPI no resuelve clases definidas dentro de una función y
+# la página /docs falla al generar /openapi.json.
+class EntradaARX(BaseModel):
+    VB: list[float]
+    BOW: list[float] | None = None
+    SPR: list[float] | None = None
+    MNT: list[float] | None = None
+    P: list[float]
+    variante: str = "completo"
+
+
+class EntradaSINDy(BaseModel):
+    h0: float
+    lluvia_mm_15min: list[float]
+
+
 def crear_api(motor: Motor):
     from fastapi import FastAPI, HTTPException
-    from pydantic import BaseModel
 
     app = FastAPI(title="Gemelo Kent · servicio de modelos", version="1.0")
 
@@ -320,14 +337,6 @@ def crear_api(motor: Motor):
     def estado():
         return motor.resultado
 
-    class EntradaARX(BaseModel):
-        VB: list[float]
-        BOW: list[float] | None = None
-        SPR: list[float] | None = None
-        MNT: list[float] | None = None
-        P: list[float]
-        variante: str = "completo"
-
     @app.post("/modelos/MOD-002/ejecutar")
     def ejecutar_arx(e: EntradaARX):
         """Entradas: las últimas 25 muestras de 15 min (6 h) de cada señal,
@@ -343,10 +352,6 @@ def crear_api(motor: Motor):
         p2 = float(motor.arx[(e.variante, 8)].predecir(X)[0])
         return {"pred_1h_m": p1, "pred_2h_m": p2, "sigma_1h_m": motor.arx[(e.variante, 4)].sigma,
                 "sigma_2h_m": motor.arx[(e.variante, 8)].sigma, "version": motor.mod002["version"]}
-
-    class EntradaSINDy(BaseModel):
-        h0: float
-        lluvia_mm_15min: list[float]
 
     @app.post("/modelos/MOD-001/simular")
     def simular(e: EntradaSINDy):
