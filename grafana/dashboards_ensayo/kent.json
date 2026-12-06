@@ -207,7 +207,7 @@
       "uid": "historian-kent"
      },
      "rawQuery": true,
-     "query": "SELECT last(\"vivo\") FROM \"salud\" WHERE $timeFilter GROUP BY \"servicio\"",
+     "query": "SELECT last(\"vivo\") FROM \"salud\" WHERE time > now() - 5m GROUP BY \"servicio\"",
      "resultFormat": "time_series",
      "alias": "$tag_servicio"
     }
@@ -236,8 +236,7 @@
     "colorMode": "background",
     "graphMode": "none",
     "textMode": "name"
-   },
-   "timeFrom": "5m"
+   }
   },
   {
    "id": 5,

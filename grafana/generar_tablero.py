@@ -4,7 +4,7 @@ Se guardan generados en el repositorio; este script sirve para rehacerlos.
 
 El ensayo reproduce la crecida del 30/11 con sus marcas de tiempo reales,
 así que su tablero mira a ese día y no a «las últimas 48 h». Solo la salud
-del gemelo, que son latidos de ahora, se mira en los últimos minutos."""
+del gemelo, que son latidos de ahora, se consulta en los últimos 5 minutos."""
 import json
 from pathlib import Path
 
@@ -91,9 +91,12 @@ Path(__file__).with_name("dashboards").joinpath("kent.json").write_text(json.dum
 ensayo = json.loads(json.dumps(tablero))
 ensayo.update({"uid": "kent-ensayo", "title": "Gemelo digital · río Kent · ENSAYO (crecida del 30/11)", "refresh": "5s",
                "time": {"from": "2026-11-30T04:00:00.000Z", "to": "2026-12-01T06:00:00.000Z"}})
+# Grafana no aplica el «tiempo relativo» de un panel cuando el tablero tiene un rango absoluto,
+# así que la salud lleva su propio filtro de tiempo en la consulta: latidos de los últimos 5 minutos.
 for pnl in ensayo["panels"]:
     if pnl["id"] == 4:
-        pnl["timeFrom"] = "5m"
+        for t in pnl["targets"]:
+            t["query"] = t["query"].replace("$timeFilter", "time > now() - 5m")
 carpeta = Path(__file__).with_name("dashboards_ensayo")
 carpeta.mkdir(exist_ok=True)
 carpeta.joinpath("kent.json").write_text(json.dumps(ensayo, indent=1, ensure_ascii=False), encoding="utf-8")

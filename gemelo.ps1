@@ -46,7 +46,8 @@ function Con-Puertos-Ensayo([scriptblock]$bloque) {
 switch ($orden) {
   "arrancar" {
     Preparar-Env
-    docker compose up -d --build
+    # --progress plain: cada paso se escribe una vez (en la terminal de VS Code el progreso animado se repite cientos de veces).
+    docker compose --progress plain up -d --build
     if ($LASTEXITCODE -ne 0) { Aviso-Nube; exit $LASTEXITCODE }
     Write-Host "`nInterfaz:  http://localhost:8000  (admin / guardia / consulta; claves en el README)"
     Write-Host "Grafana:   http://localhost:3000"
@@ -109,8 +110,8 @@ switch ($orden) {
     # Cada ensayo empieza limpio: los datos del ensayo anterior se borran (los de producción no se tocan).
     # Sin redirigir la salida: en Windows PowerShell, con "Stop", redirigir el stderr de docker lo convierte en error.
     Con-Puertos-Ensayo {
-      docker compose @DEV down -v
-      docker compose @DEV up -d --build
+      docker compose --progress plain @DEV down -v
+      docker compose --progress plain @DEV up -d --build
     }
     if ($LASTEXITCODE -ne 0) { Write-Warning "El ensayo no arrancó; revisa el mensaje de arriba."; exit $LASTEXITCODE }
     Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"

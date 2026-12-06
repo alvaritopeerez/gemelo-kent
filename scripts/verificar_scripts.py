@@ -59,7 +59,8 @@ t = tablero["time"]
 comprobar("el tablero del ensayo mira al día que se reproduce",
           not t["from"].startswith("now") and t["from"][:13] <= desde[:13] < t["to"][:13], f"{t['from']} a {t['to']}; reproduce desde {desde}")
 salud = [p for p in tablero["panels"] if "Salud" in p["title"]]
-comprobar("la salud del ensayo se mira en tiempo real", all(p.get("timeFrom") for p in salud))
+comprobar("la salud del ensayo se consulta en tiempo real (no con el rango del tablero)",
+          bool(salud) and all("now()" in t["query"] and "$timeFilter" not in t["query"] for p in salud for t in p["targets"]))
 
 print(f"\n{len(FALLOS)} fallos")
 sys.exit(len(FALLOS))

@@ -102,8 +102,10 @@ def paneles_vacios(grafana, uid, env, opcionales):
     for panel in tablero.get("panels", []):
         if not panel.get("targets"):
             continue
-        desde = "now-" + panel["timeFrom"] if panel.get("timeFrom") else tablero["time"]["from"]
-        hasta = "now" if panel.get("timeFrom") else tablero["time"]["to"]
+        # Igual que Grafana: el tiempo relativo de un panel solo se aplica si el rango del tablero es relativo.
+        relativo = panel.get("timeFrom") and tablero["time"]["from"].startswith("now")
+        desde = "now-" + panel["timeFrom"] if relativo else tablero["time"]["from"]
+        hasta = "now" if relativo else tablero["time"]["to"]
         cuerpo = {"from": a_ms(desde), "to": a_ms(hasta),
                   "queries": [{**t, "datasource": t.get("datasource"), "intervalMs": 60000, "maxDataPoints": 500} for t in panel["targets"]]}
         c, r = pedir(f"{grafana}/api/ds/query", "POST", cuerpo, usuario=auth[0], clave=auth[1])
