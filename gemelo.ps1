@@ -31,6 +31,17 @@ function Preparar-Env {
 }
 function Leer-Env($clave) { (Get-Content .env | Where-Object { $_ -match "^$clave=" }) -replace "^$clave=", "" }
 $DEV = @("-p", "kent-dev", "-f", "docker-compose.yml", "-f", "docker-compose.dev.yml", "--env-file", ".env.dev")
+# Los puertos del ensayo (81xx, 1983...) se pasan también como variables del proceso: tienen prioridad sobre
+# cualquier otro origen, así el ensayo nunca intenta ocupar los puertos de producción.
+function Con-Puertos-Ensayo([scriptblock]$bloque) {
+  $antes = @{}
+  Get-Content .env.dev | Where-Object { $_ -match '^PUERTO_[A-Z]+=' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2
+    $antes[$k] = [Environment]::GetEnvironmentVariable($k, "Process")
+    [Environment]::SetEnvironmentVariable($k, $v.Trim(), "Process")
+  }
+  try { & $bloque } finally { foreach ($k in $antes.Keys) { [Environment]::SetEnvironmentVariable($k, $antes[$k], "Process") } }
+}
 
 switch ($orden) {
   "arrancar" {
@@ -97,10 +108,13 @@ switch ($orden) {
     $env:RAPIDO_HASTA = if ($arg -eq "demo") { "2026-11-30T12:30:00Z" } else { "" }
     # Cada ensayo empieza limpio: los datos del ensayo anterior se borran (los de producción no se tocan).
     # Sin redirigir la salida: en Windows PowerShell, con "Stop", redirigir el stderr de docker lo convierte en error.
-    docker compose @DEV down -v
-    docker compose @DEV up -d --build
+    Con-Puertos-Ensayo {
+      docker compose @DEV down -v
+      docker compose @DEV up -d --build
+    }
+    if ($LASTEXITCODE -ne 0) { Write-Warning "El ensayo no arrancó; revisa el mensaje de arriba."; exit $LASTEXITCODE }
     Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"
   }
-  "ensayo-parar" { docker compose @DEV down -v }
+  "ensayo-parar" { Con-Puertos-Ensayo { docker compose @DEV down -v } }
   default { Get-Content $PSCommandPath | Select-Object -First 16 | Write-Host }
 }
