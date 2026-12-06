@@ -44,7 +44,7 @@ jobs:
 
       - name: Arrancar el entorno de ensayo en paralelo
         run: |
-          ./gemelo.sh ensayo-arrancar
+          ./gemelo.sh ensayo-arrancar demo
           docker compose -p kent-dev ps
 
       - name: Comprobar el ensayo (crecida del 30/11, NORMAL a AVISO)

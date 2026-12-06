@@ -47,6 +47,10 @@ LAGO = Path(os.environ.get("LAGO", "/lago"))
 DATOS_MUESTRA = Path(os.environ.get("DATOS_MUESTRA", "/datos_muestra"))
 FACTOR = float(os.environ.get("FACTOR_REPRODUCCION", "60"))
 REPRODUCIR_DESDE = os.environ.get("REPRODUCIR_DESDE", "")  # ISO 8601; vacío = desde el principio
+# Modo demo: las lecturas anteriores a RAPIDO_HASTA pasan a FACTOR_RAPIDO para llenar
+# la ventana de los modelos en segundos; a partir de ahí, a FACTOR (la parte que se enseña).
+RAPIDO_HASTA = os.environ.get("RAPIDO_HASTA", "")
+FACTOR_RAPIDO = float(os.environ.get("FACTOR_RAPIDO", "1000"))
 REFRESCO_ASBUILT_S = 6 * 3600
 
 log = registro("conector-ea")
@@ -298,7 +302,8 @@ class Conector:
                 break
             reloj = parsear_ts(ts)
             if reloj_previo and reloj > reloj_previo:
-                parada.dormir((reloj - reloj_previo).total_seconds() / FACTOR)
+                factor = FACTOR_RAPIDO if RAPIDO_HASTA and ts < RAPIDO_HASTA else FACTOR
+                parada.dormir((reloj - reloj_previo).total_seconds() / factor)
             reloj_previo = reloj
             d = por_measure[measure]
             if self._ensayo(d["tag"]) and self.ensayos[d["tag"]]["modo"] == "corte":

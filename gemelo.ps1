@@ -8,7 +8,7 @@
 #   .\gemelo.ps1 copia           copia de seguridad (InfluxDB, lago, registros)
 #   .\gemelo.ps1 restaurar <carpeta>   restaura una copia
 #   .\gemelo.ps1 muestra         guarda los datos reales del lago en datos_muestra
-#   .\gemelo.ps1 ensayo-arrancar entorno de ensayo (reproduce datos_muestra)
+#   .\gemelo.ps1 ensayo-arrancar [demo]  entorno de ensayo (reproduce la crecida del 30/11; "demo": AVISO en ~2 min)
 #   .\gemelo.ps1 ensayo-parar
 #   .\gemelo.ps1 logs [servicio]
 # Si PowerShell no deja ejecutar scripts:  powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 arrancar
@@ -87,9 +87,13 @@ switch ($orden) {
   }
   "ensayo-arrancar" {
     Preparar-Env
+    # "demo": las primeras 8 h y media de la grabación pasan en medio minuto y la crecida llega a AVISO en unos 2 min.
+    $env:RAPIDO_HASTA = if ($arg -eq "demo") { "2026-11-30T12:30:00Z" } else { "" }
+    # Cada ensayo empieza limpio: los datos del ensayo anterior se borran (los de producción no se tocan).
+    docker compose @DEV down -v 2>$null
     docker compose @DEV up -d --build
     Write-Host "Entorno de ensayo: http://localhost:8100  (Grafana en http://localhost:3100)"
   }
-  "ensayo-parar" { docker compose @DEV down }
+  "ensayo-parar" { docker compose @DEV down -v }
   default { Get-Content $PSCommandPath | Select-Object -First 15 | Write-Host }
 }
