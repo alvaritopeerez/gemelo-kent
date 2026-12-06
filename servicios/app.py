@@ -28,6 +28,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -284,10 +285,17 @@ def sembrar_estado():
 
 # ---------------------------------------------------------------- API
 
-app = FastAPI(title="Gemelo digital del río Kent en Kendal", version="1.0")
+@asynccontextmanager
+async def ciclo_de_vida(_app):
+    """Arranque y parada del servicio (sustituye a on_event, ya obsoleto en FastAPI)."""
+    await arrancar()
+    yield
+    parar()
 
 
-@app.on_event("startup")
+app = FastAPI(title="Gemelo digital del río Kent en Kendal", version="1.0", lifespan=ciclo_de_vida)
+
+
 async def arrancar():
     global MQTT
     E.bucle = asyncio.get_running_loop()
@@ -298,7 +306,6 @@ async def arrancar():
     auditar("arranque_servicio", "sistema")
 
 
-@app.on_event("shutdown")
 def parar():
     auditar("parada_servicio", "sistema")
     if MQTT:
