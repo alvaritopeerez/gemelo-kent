@@ -24,7 +24,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Comprobaciones de los scripts de operación (Windows y Linux)
-        run: python3 scripts/verificar_scripts.py
+        run: |
+          python3 scripts/verificar_scripts.py
+          # Los scripts de PowerShell tienen que ser sintácticamente correctos
+          pwsh -NoProfile -Command 'foreach ($f in @("gemelo.ps1", "scripts/primer_arranque.ps1")) { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$e); if ($e) { $e; exit 1 } else { "$f sin errores de sintaxis" } }'
 
       - name: Datos de la máquina de prueba
         run: |

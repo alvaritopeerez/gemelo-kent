@@ -6,6 +6,15 @@ El gemelo vigila el tramo urbano del río Kent en Kendal (Cumbria, Reino Unido) 
 
 Datos: Environment Agency, *real-time flood-monitoring API*, Open Government Licence v3.0. Previsión de lluvia: Open-Meteo (CC BY 4.0). Los umbrales y el protocolo de actuación son supuestos del proyecto y no los oficiales de la Environment Agency.
 
+## Probarlo en otra máquina (Windows)
+
+1. Instalar y abrir Docker Desktop, y esperar a que indique que el motor está en marcha.
+2. Descargar el repositorio (en GitHub, **Code > Download ZIP**) y descomprimirlo en una carpeta local, **no** en OneDrive ni en otra carpeta sincronizada.
+3. Doble clic en `PRIMER_ARRANQUE.bat`. Construye y levanta el gemelo (la primera vez tarda unos minutos) y abre http://localhost:8000. Usuario `guardia`, clave `guardia-kent`.
+4. Para ver una crecida real sin esperar a que llueva: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 ensayo-arrancar demo` y abrir http://localhost:8100; en minuto y medio pasa a AVISO.
+
+Los ficheros descargados de Internet pueden estar bloqueados para PowerShell; `PRIMER_ARRANQUE.bat` y la forma `powershell -ExecutionPolicy Bypass -File …` lo evitan sin cambiar la configuración del equipo.
+
 ## Qué hace falta
 
 - Docker Desktop (Windows o macOS) o Docker Engine con el plugin compose (Linux).

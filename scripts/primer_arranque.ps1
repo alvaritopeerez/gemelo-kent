@@ -1,33 +1,29 @@
-﻿# Primer arranque completo: levanta el gemelo, espera al relleno de 28 dias,
-# calibra, ejecuta las pruebas y guarda una muestra de datos reales.
-# Todo lo que ocurre queda en registro_arranque.txt.
-# Importante: el proyecto debe estar en una carpeta local, no en OneDrive
-# (Docker no puede leer los ficheros que OneDrive convierte en marcadores).
+﻿# Primer arranque en una máquina nueva (Windows), con doble clic en PRIMER_ARRANQUE.bat.
+# Comprueba Docker, levanta el gemelo con gemelo.ps1, espera a que la interfaz
+# responda y la abre en el navegador. No calibra ni toca los datos de ejemplo.
+# Lo que ocurre queda en registro_arranque.txt.
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $log = Join-Path (Get-Location) "registro_arranque.txt"
-"" | Out-File -Encoding utf8 $log
-function Paso($t) { $l = "`n===== $(Get-Date -Format 'HH:mm:ss') $t ====="; Write-Host $l; $l | Out-File -Encoding utf8 -Append $log }
-function D([string]$a) { cmd /c "docker $a 2>&1" | ForEach-Object { Write-Host $_; $_ | Out-File -Encoding utf8 -Append $log } }
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-if (-not (Test-Path .env.dev)) { Copy-Item .env.dev.example .env.dev }
-New-Item -ItemType Directory -Force -Path copias, datos_muestra | Out-Null
-Paso "docker version"; D "version --format {{.Server.Version}}"
-Paso "construir"; D "compose build --progress plain"
-Paso "arrancar"; D "compose up -d"
-Paso "estado"; D "compose ps"
-Paso "esperando al relleno del historico (4 min)"; Start-Sleep -Seconds 240
-D "compose logs --tail 40 conector-ea"
-D "compose logs --tail 20 historian"
-$ok = $false
-for ($i = 1; $i -le 4 -and -not $ok; $i++) {
-  Paso "calibrar (intento $i)"
-  D "compose run --rm --no-deps modelos python modelos/calibrar.py --version 1.0"
-  if (Test-Path modelos/resultados/informe_calibracion.json) { $ok = $true } else { Start-Sleep -Seconds 120 }
+Start-Transcript -Path $log -Force | Out-Null
+try {
+  Write-Host "== Gemelo digital del rio Kent: primer arranque =="
+  docker version --format "Docker {{.Server.Version}}" 2>$null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning "Docker no responde. Abre Docker Desktop, espera a que diga 'Engine running' y vuelve a lanzar PRIMER_ARRANQUE.bat."
+    exit 1
+  }
+  & "$PWD\gemelo.ps1" arrancar
+  if ($LASTEXITCODE -ne 0) { Write-Warning "El arranque fallo; el detalle esta arriba y en registro_arranque.txt."; exit 1 }
+  Write-Host "`nEsperando a que la interfaz responda..."
+  $ok = $false
+  for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+    try { $r = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:8000/entrar" -TimeoutSec 5; $ok = $r.StatusCode -eq 200 } catch { Start-Sleep -Seconds 3 }
+  }
+  if (-not $ok) { Write-Warning "La interfaz no responde en http://localhost:8000. Prueba: .\gemelo.ps1 estado"; exit 1 }
+  & "$PWD\gemelo.ps1" estado
+  Write-Host "`nListo. Interfaz: http://localhost:8000 (usuario guardia, clave guardia-kent; admin / admin-kent)."
+  Write-Host "Ensayo con la crecida del 30/11: powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 ensayo-arrancar demo -> http://localhost:8100"
+  Start-Process "http://localhost:8000"
+} finally {
+  Stop-Transcript | Out-Null
 }
-D "compose restart modelos"
-Paso "pruebas"; D "compose run --rm --no-deps modelos python -m pytest -q pruebas"
-Paso "muestra"; D "compose run --rm --no-deps -v ""$((Get-Location).Path)\datos_muestra:/salida"" --entrypoint sh conector-ea -c ""cp -r /lago/raw/ea/readings /salida/ && ls /salida/readings | head"""
-Paso "estado final"; D "compose ps"
-D "stats --no-stream --format ""{{.Name}} {{.MemUsage}} {{.CPUPerc}}"""
-Paso "logs"; D "compose logs --tail 40"
-Paso "FIN"
