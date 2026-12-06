@@ -66,5 +66,14 @@ salud = [p for p in tablero["panels"] if "Salud" in p["title"]]
 comprobar("la salud del ensayo se consulta en tiempo real (no con el rango del tablero)",
           bool(salud) and all("now()" in t["query"] and "$timeFilter" not in t["query"] for p in salud for t in p["targets"]))
 
+html = leer("servicios/web/index.html")
+rutas = re.findall(r'"(/web/vendor/[^"]+)"', html)
+faltan = [r for r in rutas if not (RAIZ / "servicios" / r.removeprefix("/")).exists()]
+comprobar("las bibliotecas del visor 3D están en el repositorio (no dependen de Internet)",
+          bool(rutas) and not faltan and "cdn." not in html, ", ".join(faltan) or ", ".join(rutas))
+gltf = json.loads(leer("maqueta/kent.gltf"))
+bins = [b["uri"] for b in gltf["buffers"] if not b["uri"].startswith("data:")]
+comprobar("la maqueta glTF tiene su fichero binario", all((RAIZ / "maqueta" / b).exists() for b in bins), ", ".join(bins))
+
 print(f"\n{len(FALLOS)} fallos")
 sys.exit(len(FALLOS))

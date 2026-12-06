@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemelo digital · río Kent en Kendal</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/web/estilo.css">
 <script type="importmap">
 { "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "/web/vendor/three/build/three.module.js",
+    "three/addons/": "/web/vendor/three/examples/jsm/"
 } }
 </script>
 </head>
@@ -46,35 +47,46 @@
       </article>
 
       <article class="tarjeta">
-        <h2>Victoria Bridge</h2>
+        <h2>Victoria Bridge <span class="nota">· nivel del río en Kendal</span></h2>
         <div class="cifras">
           <div><span class="et">Medido</span><span id="c-obs" class="cifra">—</span></div>
           <div><span class="et">Previsto 1 h</span><span id="c-p1" class="cifra">—</span></div>
           <div><span class="et">Previsto 2 h</span><span id="c-p2" class="cifra">—</span></div>
           <div><span class="et">P(&gt; 2,0 m)</span><span id="c-prob" class="cifra">—</span></div>
         </div>
+        <div id="regla-vb"></div>
         <p class="nota" id="c-ts"></p>
       </article>
 
       <article class="tarjeta ancha">
         <h2>Últimas 48 horas</h2>
         <div id="grafica"></div>
-        <p class="nota">Línea discontinua roja: umbral de aviso (2,0 m). Puntos naranjas: previsión a 1 y 2 h. Muestras con Q=1 o K≠0 en gris.</p>
+        <p class="nota">Líneas discontinuas: aviso (2,0 m) y alerta (2,66 m) en Victoria Bridge. Puntos naranjas: previsión a 1 y 2 h. Muestras con Q=1 o K≠0 en gris.</p>
       </article>
 
       <article class="tarjeta ancha">
         <h2>Señales</h2>
-        <table id="tabla-senales"><thead><tr><th>Tag</th><th>Valor</th><th>Q</th><th>K</th><th>Marca temporal (UTC)</th></tr></thead><tbody></tbody></table>
+        <table id="tabla-senales"><thead><tr><th>Tag</th><th>Señal</th><th>Valor</th><th>Q</th><th>K</th><th>Marca temporal (UTC)</th></tr></thead><tbody></tbody></table>
       </article>
     </div>
   </section>
 
   <section id="v-maqueta" class="vista">
     <div class="maqueta">
-      <div id="visor"><div id="plano"></div></div>
+      <div id="visor"><div id="plano"></div>
+        <div class="botones-vista"><button data-vista3d="cuenca">Cuenca</button><button data-vista3d="kendal">Kendal</button></div>
+        <div class="leyenda">
+          <div><span class="m agua"></span>Nivel medido en cada estación (altura ×140)</div>
+          <div><span class="m aviso"></span>Aviso 2,0 m <span class="m alerta"></span>Alerta 2,66 m <span class="m max"></span>Máximo de registro</div>
+          <div><span class="m prev"></span>Previsión a 2 h en Victoria Bridge</div>
+          <div><span class="m lluvia"></span>Lluvia de los últimos 15 min</div>
+          <div><span class="pto" style="background:#2e7d32"></span>Calidad del dato · el río en Kendal toma el color del estado</div>
+        </div>
+        <div class="atribucion">Relieve: Terrain Tiles (AWS Open Data) · Ríos y edificios: © colaboradores de OpenStreetMap (ODbL) · Altura ×1,5</div>
+      </div>
       <aside class="tarjeta" id="ficha"><h2>Elemento</h2><p class="nota">Pulsa una estación en el visor.</p></aside>
     </div>
-    <p class="nota">Verde: dato correcto. Ámbar: incoherencia (K≠0). Rojo: sin comunicación (Q=1). Gris: sin datos. La geometría es esquemática; las posiciones son las de la Environment Agency.</p>
+    <p class="nota">Calidad del dato: verde, correcto; ámbar, incoherencia (K≠0); rojo, sin comunicación (Q=1); gris, sin datos. Las posiciones y la configuración de las estaciones son las de la Environment Agency; el relieve y el trazado de los ríos, reales. El visor no simula la inundación: muestra lo que se mide y lo que se prevé.</p>
   </section>
 
   <section id="v-alertas" class="vista">

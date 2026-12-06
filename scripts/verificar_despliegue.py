@@ -154,6 +154,9 @@ def comunes(base, modelos):
     c, d = pedir(base + "/api/maqueta", usuario="consulta", clave="consulta-kent")
     n = len((d or {}).get("datos", {}).get("elementos", [])) if c == 200 else 0
     comprobar("maqueta servida con sus elementos", c == 200 and n > 0, f"{n} elementos")
+    for ruta in ("/web/vendor/three/build/three.module.js", "/maqueta/kent.gltf", "/maqueta/kent.bin"):
+        c, _ = pedir(base + ruta)
+        comprobar(f"el visor 3D se sirve sin Internet: {ruta}", c == 200, f"código {c}")
     c, d = pedir(modelos + "/openapi.json")
     comprobar("API de modelos documentada", c == 200 and "/modelos/MOD-002/ejecutar" in (d or {}).get("paths", {}), f"código {c}")
     c, d = pedir(modelos + "/modelos/MOD-001/simular", "POST", {"h0": 0.3, "lluvia_mm_15min": [2.0] * 8 + [0.0] * 16})

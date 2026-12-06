@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # solo para publicar las capturas en la rama «capturas»; main no se toca
 
 jobs:
   desplegar-y-probar:
@@ -54,6 +54,24 @@ jobs:
 
       - name: Comprobar el ensayo (crecida del 30/11, NORMAL a AVISO, Grafana y corte de Bowston)
         run: python3 scripts/verificar_despliegue.py ensayo
+
+      - name: Lo que ve el usuario (navegador real, maqueta 3D incluida)
+        run: |
+          pip install --quiet playwright==1.49.1
+          python3 -m playwright install --with-deps chromium > /dev/null
+          python3 scripts/capturas.py http://localhost:8100 capturas/ensayo
+          python3 scripts/capturas.py http://localhost:8000 capturas/produccion
+
+      - name: Publicar las capturas en la rama «capturas»
+        if: always()
+        run: |
+          [ -d capturas ] || exit 0
+          cd capturas
+          git init -q -b capturas
+          git config user.name "Álvaro Pérez Otero"
+          git config user.email "alvaro@localhost"
+          git add . && git commit -q -m "Capturas de la ejecución ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
 
       - name: Copia de seguridad de producción (gemelo.ps1)
         run: |

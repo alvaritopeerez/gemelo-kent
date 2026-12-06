@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "fecha": "2026-12-05",
-  "nota": "Estructura jerárquica del activo. Las coordenadas, datums, fechas de alta y escalas proceden de la API de la Environment Agency (configuración as-built consultada el 05/12/2026). La geometría del glTF es esquemática: une estaciones con tramos rectos y no sustituye a un levantamiento topográfico.",
+  "nota": "Estructura jerárquica del activo. Las coordenadas, datums, fechas de alta y escalas proceden de la API de la Environment Agency (configuración as-built consultada el 05/12/2026). La geometría del glTF se genera con el relieve real (Terrain Tiles) y el trazado de ríos, edificios y viales de OpenStreetMap; los tramos de esta lista solo se usan si esa geografía no está descargada. No sustituye a un levantamiento topográfico.",
   "origen_coordenadas": {"lat": 54.3306, "lon": -2.7423, "descripcion": "Victoria Bridge, Kendal. Eje X hacia el este, eje Z hacia el sur, Y hacia arriba, en metros."},
   "elementos": [
     {
