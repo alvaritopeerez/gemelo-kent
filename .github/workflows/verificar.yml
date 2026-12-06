@@ -1,0 +1,78 @@
+# Prueba el gemelo en una máquina distinta del portátil del autor (REQ-0050).
+# Cada vez que se sube un cambio, un servidor limpio de GitHub (Ubuntu, sin
+# nada del proyecto instalado) descarga el repositorio, construye las
+# imágenes, levanta producción con datos reales de la Environment Agency,
+# levanta el entorno de ensayo con la crecida del 30/11, ejecuta las pruebas
+# y para todo en orden. El registro de cada ejecución queda en la pestaña
+# Actions del repositorio y sirve de evidencia.
+name: Verificar el despliegue en otra máquina
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar-y-probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Datos de la máquina de prueba
+        run: |
+          uname -a
+          nproc; free -h
+          docker version --format 'Docker {{.Server.Version}}'
+          docker compose version
+
+      - name: Arrancar producción (datos en vivo de la EA)
+        run: |
+          chmod +x gemelo.sh
+          ./gemelo.sh arrancar
+          docker compose ps
+
+      - name: Comprobar producción de punta a punta
+        run: python3 scripts/verificar_despliegue.py produccion
+
+      - name: Pruebas automatizadas dentro del contenedor
+        run: ./gemelo.sh pruebas
+
+      - name: Arrancar el entorno de ensayo en paralelo
+        run: |
+          ./gemelo.sh ensayo-arrancar
+          docker compose -p kent-dev ps
+
+      - name: Comprobar el ensayo (crecida del 30/11, NORMAL a AVISO)
+        run: python3 scripts/verificar_despliegue.py ensayo
+
+      - name: Copia de seguridad de producción
+        run: |
+          ./gemelo.sh copia
+          ls -R copias | head -20
+
+      - name: Parada ordenada y códigos de salida
+        run: |
+          ./gemelo.sh parar
+          docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}'
+          # Los servicios propios en Python tienen que cerrar limpios (código 0).
+          malos=$(docker compose ps -a --format '{{.Service}} {{.ExitCode}}' \
+            | grep -E '^(conector-ea|conector-openmeteo|historian|modelos|servicios) ' | awk '$2 != 0')
+          echo "${malos:-todos los servicios propios con código 0}"
+          test -z "$malos"
+
+      - name: Registros si algo falla
+        if: failure()
+        run: |
+          docker compose logs --tail 80
+          docker compose -p kent-dev logs --tail 40
+
+      - name: Limpiar
+        if: always()
+        run: |
+          docker compose -p kent-dev down -v || true
+          docker compose down -v || true
