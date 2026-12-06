@@ -37,7 +37,8 @@ AGENTE = {"User-Agent": "gemelo-kent/1.0 (proyecto academico UIE; https://github
 # Cuenca visible: del pluviómetro del alto Kent (norte) a Kendal (sur)
 S, O, N, E = 54.312, -2.865, 54.452, -2.680
 VB = (54.3306, -2.7423)  # Victoria Bridge
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 
 def pedir(url, datos=None, intentos=4):
@@ -52,14 +53,31 @@ def pedir(url, datos=None, intentos=4):
     raise RuntimeError(f"no se pudo descargar {url}")
 
 
-def overpass(consulta):
+def overpass(consulta, rondas=4):
+    """Overpass a veces devuelve 502 o 504: se prueba cada servidor espejo varias veces."""
     cuerpo = urllib.parse.urlencode({"data": f"[out:json][timeout:170];{consulta}"}).encode()
-    for url in OVERPASS:
-        try:
-            return json.loads(pedir(url, cuerpo, intentos=2))
-        except Exception as e:  # noqa: BLE001
-            print(f"  {url} no responde: {e}")
+    for ronda in range(rondas):
+        for url in OVERPASS:
+            try:
+                req = urllib.request.Request(url, data=cuerpo, headers=AGENTE)
+                with urllib.request.urlopen(req, timeout=200) as r:
+                    return json.loads(r.read())
+            except Exception as e:  # noqa: BLE001
+                print(f"  {url}: {e}", flush=True)
+        time.sleep(30 * (ronda + 1))
     raise RuntimeError("Overpass no responde")
+
+
+def capa(nombre, consulta, convertir):
+    """Cada capa se guarda en cuanto llega: si Overpass falla a mitad, la siguiente ejecución sigue donde se quedó."""
+    f = GEO / f"osm_{nombre}.json"
+    if f.exists():
+        print(f"OSM: {nombre} (ya descargada)")
+        return json.loads(f.read_text(encoding="utf-8"))
+    print(f"OSM: {nombre}", flush=True)
+    datos = convertir(geometrias(overpass(consulta)))
+    f.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return datos
 
 
 def geometrias(respuesta):
@@ -75,41 +93,39 @@ def geometrias(respuesta):
     return salida
 
 
+def altura_edificio(t):
+    try:
+        return round(float(str(t.get("height", "")).replace("m", "").strip()), 1)
+    except ValueError:
+        pass
+    niveles = str(t.get("building:levels", ""))
+    return round(3.0 * float(niveles) + 1.5, 1) if niveles.replace(".", "", 1).isdigit() else None
+
+
 def osm():
     caja = f"({S},{O},{N},{E})"
-    print("OSM: ríos")
-    rios = [{"nombre": t.get("name", ""), "p": g} for t, g in geometrias(overpass(
-        f'way["waterway"="river"]["name"~"River (Kent|Sprint|Mint)"]{caja};out geom;'))]
-    print("OSM: arroyos")
-    arroyos = [{"p": g} for t, g in geometrias(overpass(f'way["waterway"="stream"]{caja};out geom;'))]
-    print("OSM: lámina de agua")
-    agua = [{"p": g} for t, g in geometrias(overpass(
-        f'(way["natural"="water"]{caja};relation["natural"="water"]{caja};way["waterway"="riverbank"]{caja};);out geom;'))]
-    print("OSM: edificios del centro de Kendal")
-    edificios = []
-    for t, g in geometrias(overpass(f'way["building"](around:1300,{VB[0]},{VB[1]});out geom;')):
-        h = None
-        try:
-            h = float(str(t.get("height", "")).replace("m", "").strip())
-        except ValueError:
-            pass
-        if h is None and t.get("building:levels", "").replace(".", "", 1).isdigit():
-            h = 3.0 * float(t["building:levels"]) + 1.5
-        edificios.append({"p": g, "h": round(h, 1) if h else None, "tipo": t.get("building", "yes")})
-    print("OSM: carreteras y ferrocarril")
-    viales = [{"tipo": t.get("highway") or "rail", "p": g} for t, g in geometrias(overpass(
-        f'(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]{caja};'
-        f'way["highway"~"^(residential|unclassified|living_street)$"](around:1500,{VB[0]},{VB[1]});'
-        f'way["railway"="rail"]{caja};);out geom;'))]
-    print("OSM: bosques y suelo urbano")
-    cubiertas = [{"tipo": "bosque" if (t.get("landuse") == "forest" or t.get("natural") == "wood") else "urbano", "p": g}
-                 for t, g in geometrias(overpass(
-                     f'(way["landuse"="forest"]{caja};way["natural"="wood"]{caja};relation["natural"="wood"]{caja};'
-                     f'relation["landuse"="forest"]{caja};way["landuse"~"^(residential|commercial|retail|industrial)$"]{caja};);out geom;'))]
+    rios = capa("rios", f'way["waterway"="river"]["name"~"River (Kent|Sprint|Mint)"]{caja};out geom;',
+                lambda gs: [{"nombre": t.get("name", ""), "p": g} for t, g in gs])
+    arroyos = capa("arroyos", f'way["waterway"="stream"]{caja};out geom;', lambda gs: [{"p": g} for t, g in gs])
+    agua = capa("agua", f'(way["natural"="water"](around:4000,{VB[0]},{VB[1]});way["waterway"="riverbank"]{caja};'
+                        f'relation["natural"="water"](around:4000,{VB[0]},{VB[1]}););out geom;',
+                lambda gs: [{"p": g} for t, g in gs])
+    edificios = capa("edificios", f'way["building"](around:1300,{VB[0]},{VB[1]});out geom;',
+                     lambda gs: [{"p": g, "h": altura_edificio(t), "tipo": t.get("building", "yes")} for t, g in gs])
+    viales = capa("viales", f'(way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]{caja};'
+                            f'way["highway"~"^(residential|unclassified|living_street)$"](around:1500,{VB[0]},{VB[1]});'
+                            f'way["railway"="rail"]{caja};);out geom;',
+                  lambda gs: [{"tipo": t.get("highway") or "rail", "p": g} for t, g in gs])
+    cubiertas = capa("cubiertas", f'(way["landuse"="forest"]{caja};way["natural"="wood"]{caja};'
+                                  f'way["landuse"~"^(residential|commercial|retail|industrial)$"]{caja};);out geom;',
+                     lambda gs: [{"tipo": "bosque" if (t.get("landuse") == "forest" or t.get("natural") == "wood") else "urbano",
+                                  "p": g} for t, g in gs])
     datos = {"fuente": "© colaboradores de OpenStreetMap, licencia ODbL (openstreetmap.org/copyright)",
              "fecha": time.strftime("%Y-%m-%d"), "caja": [S, O, N, E], "rios": rios, "arroyos": arroyos, "agua": agua,
              "edificios": edificios, "viales": viales, "cubiertas": cubiertas}
     (GEO / "osm.json").write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for f in GEO.glob("osm_*.json"):
+        f.unlink()
     print(f"  {len(rios)} tramos de río, {len(arroyos)} arroyos, {len(agua)} láminas de agua, {len(edificios)} edificios, "
           f"{len(viales)} viales, {len(cubiertas)} cubiertas")
 
@@ -215,10 +231,18 @@ def three(version="0.170.0"):
 
 if __name__ == "__main__":
     GEO.mkdir(parents=True, exist_ok=True)
-    partes = sys.argv[1:] or ["three", "osm", "relieve"]
-    if "three" in partes:
-        three()
-    if "osm" in partes:
-        osm()
-    if "relieve" in partes:
-        relieve()
+    partes = sys.argv[1:] or ["three", "relieve", "osm"]
+    fallos = []
+    for nombre, funcion, fichero in (("three", three, VENDOR / "build" / "three.module.js"),
+                                     ("relieve", relieve, GEO / "relieve.json"), ("osm", osm, GEO / "osm.json")):
+        if nombre not in partes:
+            continue
+        if fichero.exists() and "--todo" not in sys.argv:
+            print(f"{nombre}: ya descargado")
+            continue
+        try:
+            funcion()
+        except Exception as e:  # noqa: BLE001
+            print(f"{nombre}: FALLO {e}")
+            fallos.append(nombre)
+    sys.exit(len(fallos))

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/descargar_geografia.py]
+    paths: [scripts/descargar_geografia.py, maqueta/geografia/REINTENTAR]
 
 permissions:
   contents: write
@@ -20,10 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Descargar OpenStreetMap, relieve y three.js
-        run: python3 scripts/descargar_geografia.py
+        # Si Overpass falla a mitad, se guarda lo descargado y la siguiente ejecución sigue donde se quedó.
+        run: python3 scripts/descargar_geografia.py || echo "DESCARGA INCOMPLETA" >> $GITHUB_STEP_SUMMARY
       - name: Guardar en el repositorio
         run: |
-          ls -la maqueta/geografia servicios/web/vendor/three/build
+          ls -la maqueta/geografia servicios/web/vendor/three/build || true
           git config user.name "Álvaro Pérez Otero"
           git config user.email "alvaro@localhost"
           git add maqueta/geografia servicios/web/vendor
