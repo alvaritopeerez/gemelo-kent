@@ -426,7 +426,8 @@ async function visor3D(datos) {
         rg.lluvia.scale.y = alto;
         rg.lluvia.position.y = alto / 2 + 40;
         rg.etq.position.y = alto + 60;
-        rg.etq.element.innerHTML = `${pto}<b>${nombre}</b> ${m ? coma(mm, 1) + " mm/15 min" : "sin datos"}`;
+        const hay = m && typeof m.v === "number" && !m.q;
+        rg.etq.element.innerHTML = `${pto}<b>${nombre}</b> ${hay ? coma(mm, 1) + " mm/15 min" : "sin datos"}`;
       } else {
         rg.etq.element.style.display = "none";  // el punto de protección se ve en el visor y en su ficha, sin etiqueta
       }
@@ -466,7 +467,10 @@ function ficha(id) {
   const el = ultimaMaqueta?.elementos.find((e) => e.id === id);
   if (!el) return;
   const at = Object.entries(el.atributos || {}).map(([k, v]) => `<tr><td>${k}</td><td>${Array.isArray(v) ? v.join(" – ") : v}</td></tr>`).join("");
-  const vivos = Object.entries(el.vivo || {}).map(([t, m]) => `<tr><td>${t}</td><td>${typeof m.v === "number" ? coma(m.v, 3) : m.v} (Q=${m.q}, K=${m.k}) <span class="edad">${hace(m.ts)}</span></td></tr>`).join("");
+  const MOTIVO = { sin_datos: "la estación responde, pero no publica lecturas", comunicacion: "la API no responde para esta estación",
+    obsoleto: "el último dato tiene más de cuatro periodos" };
+  const vivos = Object.entries(el.vivo || {}).map(([t, m]) => `<tr><td>${t}</td><td>${typeof m.v === "number" ? coma(m.v, 3) : "sin dato"} (Q=${m.q}, K=${m.k}) <span class="edad">${hace(m.ts)}</span>`
+    + `${m.motivo && MOTIVO[m.motivo] ? `<br><small class="nota">${MOTIVO[m.motivo]}</small>` : ""}</td></tr>`).join("");
   $("#ficha").innerHTML = `<h2>${el.nombre}</h2><p class="nota">${el.id} · ${el.tipo} · calidad del dato: <b style="color:${COLORES[el.salud]}">${el.salud}</b></p>
     <table>${vivos}</table><h2 style="margin-top:1rem">Configuración as-built</h2><table>${at}</table>`;
 }
