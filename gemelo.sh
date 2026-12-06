@@ -20,7 +20,7 @@ case "$orden" in
             docker compose stop influxdb mosquitto ;;
   estado)   docker compose ps ;;
   logs)     if [ -n "$arg" ]; then docker compose logs --tail 100 -f "$arg"; else docker compose logs --tail 50; fi ;;
-  calibrar) docker compose run --rm --no-deps modelos python modelos/calibrar.py --version "${arg:-1.0}"
+  calibrar) docker compose run --rm --no-deps modelos python modelos/calibrar.py --version "${arg:-1.2}"
             docker compose restart modelos ;;
   pruebas)  docker compose run --rm --no-deps modelos python -m pytest -q pruebas ;;
   validar)  docker compose run --rm --no-deps modelos python modelos/validar_operacion.py --desde "${arg:-2026-12-05T21:00:00Z}" ;;

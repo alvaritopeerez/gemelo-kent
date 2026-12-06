@@ -42,7 +42,7 @@ switch ($orden) {
   "estado" { docker compose ps }
   "logs" { if ($arg) { docker compose logs --tail 100 -f $arg } else { docker compose logs --tail 50 } }
   "calibrar" {
-    $v = if ($arg) { $arg } else { "1.0" }
+    $v = if ($arg) { $arg } else { "1.2" }
     docker compose run --rm --no-deps modelos python modelos/calibrar.py --version $v
     docker compose restart modelos
   }

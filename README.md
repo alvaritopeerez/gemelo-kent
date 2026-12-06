@@ -22,13 +22,13 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 estado` | Lista los contenedores y su salud |
 | `.\gemelo.ps1 parar` | Parada ordenada en sentido inverso: interfaz, backend, plataforma |
 | `.\gemelo.ps1 logs [servicio]` | Registro centralizado (todos o uno) |
-| `.\gemelo.ps1 calibrar [versión]` | Calibra y valida MOD-001 y MOD-002 con el historian y reinicia el servicio de modelos |
+| `.\gemelo.ps1 calibrar [versión]` (por defecto 1.2; no reutilices 1.0 ni 1.1, son el histórico) | Calibra y valida MOD-001 y MOD-002 con el historian y reinicia el servicio de modelos |
 | `.\gemelo.ps1 pruebas` | Ejecuta las pruebas automatizadas dentro del contenedor |
 | `.\gemelo.ps1 validar [desde]` | Validación en operación: compara las previsiones publicadas en vivo con lo medido después |
 | `.\gemelo.ps1 copia` | Copia de seguridad en `copias/<fecha>`: InfluxDB, lago, registros y repositorio de modelos |
 | `.\gemelo.ps1 restaurar copias\<fecha>` | Restaura una copia |
 | `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
-| `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce `datos_muestra/` acelerado 60 veces, con volúmenes y puertos propios |
+| `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100) |
 
 **Importante:** no pongas el proyecto dentro de OneDrive, Dropbox o similares: Docker no puede leer los ficheros que esos servicios convierten en marcadores y la construcción falla con «invalid file request». Usa una carpeta local, por ejemplo `C:\Users\<tú>\PycharmProjects\gemelo-kent`.
 
