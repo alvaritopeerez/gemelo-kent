@@ -30,7 +30,12 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
 | `.\gemelo.ps1 ensayo-arrancar` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100) |
 
-**Importante:** no pongas el proyecto dentro de OneDrive, Dropbox o similares: Docker no puede leer los ficheros que esos servicios convierten en marcadores y la construcción falla con «invalid file request». Usa una carpeta local, por ejemplo `C:\Users\<tú>\PycharmProjects\gemelo-kent`.
+**Importante: carpetas sincronizadas (OneDrive, Dropbox…).** OneDrive puede dejar en el disco solo un marcador de los ficheros que no se han abierto hace tiempo y descargarlos cuando alguien los abre. Docker no pide esa descarga, así que la construcción falla con «invalid file request». Recién descomprimido suele funcionar, porque los ficheros acaban de escribirse en el disco, pero puede fallar días después. Hay dos soluciones:
+
+- Clic derecho en la carpeta del proyecto > **Mantener siempre en este dispositivo**, y volver a lanzar `.\gemelo.ps1 arrancar`.
+- O, mejor, descomprimirlo en una carpeta local, por ejemplo `C:\Users\<tú>\PycharmProjects\gemelo-kent`.
+
+`gemelo.ps1` avisa si detecta que el proyecto está en una de esas carpetas.
 
 Si PowerShell no deja ejecutar el script: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 arrancar`.
 

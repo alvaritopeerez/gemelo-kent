@@ -16,7 +16,14 @@ param([Parameter(Position = 0)][string]$orden = "ayuda", [Parameter(Position = 1
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+function Aviso-Nube {
+  if ($PSScriptRoot -match 'OneDrive|Dropbox|Google Drive|iCloud') {
+    Write-Warning ("El proyecto está en una carpeta sincronizada ($PSScriptRoot). Si la construcción falla con " +
+      "'invalid file request', haz clic derecho en la carpeta > 'Mantener siempre en este dispositivo' o cópiala a una carpeta local.")
+  }
+}
 function Preparar-Env {
+  Aviso-Nube
   if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "Creado .env a partir de .env.example" }
   if (-not (Test-Path .env.dev)) { Copy-Item .env.dev.example .env.dev }
   New-Item -ItemType Directory -Force -Path copias, datos_muestra | Out-Null
@@ -28,6 +35,7 @@ switch ($orden) {
   "arrancar" {
     Preparar-Env
     docker compose up -d --build
+    if ($LASTEXITCODE -ne 0) { Aviso-Nube; exit $LASTEXITCODE }
     Write-Host "`nInterfaz:  http://localhost:8000  (admin / guardia / consulta; claves en el README)"
     Write-Host "Grafana:   http://localhost:3000"
     Write-Host "Modelos:   http://localhost:8001/docs"

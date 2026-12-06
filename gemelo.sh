@@ -6,6 +6,9 @@ orden="${1:-ayuda}"; arg="${2:-}"
 DEV=(-p kent-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev)
 
 preparar() {
+  case "$PWD" in *OneDrive*|*Dropbox*|*"Google Drive"*|*iCloud*)
+    echo "AVISO: el proyecto está en una carpeta sincronizada. Si la construcción falla con 'invalid file request', márcala para mantenerla siempre en el equipo o cópiala a una carpeta local." >&2 ;;
+  esac
   [ -f .env ] || { cp .env.example .env; echo "Creado .env a partir de .env.example"; }
   [ -f .env.dev ] || cp .env.dev.example .env.dev
   mkdir -p copias datos_muestra
