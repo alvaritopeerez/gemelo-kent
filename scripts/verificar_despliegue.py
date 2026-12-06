@@ -76,15 +76,27 @@ def a_ms(t):
     return str(int(datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() * 1000))
 
 
-def grafana_con_datos(grafana, uid, env, opcionales=()):
+def grafana_con_datos(grafana, uid, env, opcionales=(), limite_s=300):
+    """Espera a que todos los paneles tengan datos: tras arrancar, el relleno
+    histórico tarda un par de minutos en llegar a todas las señales."""
+    t0 = time.time()
+    while True:
+        vacios, total = paneles_vacios(grafana, uid, env, opcionales)
+        if not vacios or time.time() - t0 > limite_s:
+            break
+        time.sleep(15)
+    comprobar(f"todos los paneles de Grafana ({uid}) tienen datos", total > 0 and not vacios,
+              ("sin datos: " + "; ".join(vacios)) if vacios else f"{total} paneles (a los {time.time() - t0:.0f} s)")
+
+
+def paneles_vacios(grafana, uid, env, opcionales):
     """Cada panel del tablero, consultado igual que lo hace Grafana (su rango de
     tiempo, su consulta), tiene que devolver algún valor. Así se ve un «No data»
     sin abrir el navegador."""
     auth = (leer_env(env, "GRAFANA_ADMIN_USER", "admin"), leer_env(env, "GRAFANA_ADMIN_PASS"))
     c, d = pedir(f"{grafana}/api/dashboards/uid/{uid}", usuario=auth[0], clave=auth[1])
     if c != 200:
-        comprobar(f"Grafana sirve el tablero {uid}", False, f"código {c}")
-        return
+        return [f"el tablero {uid} no se sirve (código {c})"], 0
     tablero = d["dashboard"]
     vacios = []
     for panel in tablero.get("panels", []):
@@ -103,8 +115,7 @@ def grafana_con_datos(grafana, uid, env, opcionales=()):
                     n += sum(1 for x in valores[-1] if x is not None)
         if n == 0 and panel["id"] not in opcionales:
             vacios.append(panel["title"])
-    comprobar(f"todos los paneles de Grafana ({uid}) tienen datos", not vacios,
-              "sin datos: " + "; ".join(vacios) if vacios else f"{len(tablero.get('panels', []))} paneles")
+    return vacios, len(tablero.get("panels", []))
 
 
 def senales(base):
