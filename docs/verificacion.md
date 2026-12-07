@@ -38,7 +38,7 @@ Resultados de las pruebas del 05/12/2026 y siguientes.
 | REQ-0050 | cumple | GitHub Actions en una máquina Ubuntu limpia (06/12/2026): construcción, producción con datos reales, ensayo hasta AVISO, pruebas, copia y parada ordenada. https://github.com/alvaritopeerez/gemelo-kent/actions/runs/47654704738 |
 | REQ-0051 | cumple | Copia portable de InfluxDB y del lago; restauración en una base aparte con el mismo número de puntos (13 688 frente a 13 688). |
 | REQ-0052 | cumple | Proyecto kent-dev en paralelo a producción (puertos 81xx, volúmenes propios) reproduciendo 5 371 lecturas reales desde el 30/11 04:00 a 120×. |
-| REQ-0053 | cumple | `gemelo.ps1 pruebas`: 32 pruebas superadas dentro del contenedor (06/12/2026). |
+| REQ-0053 | cumple | `gemelo.ps1 pruebas`: 35 pruebas superadas dentro del contenedor (07/12/2026). |
 | REQ-0054 | cumple | Parada en tres escalones del entorno de ensayo: todos los servicios registran «señal de parada recibida; cerrando de forma ordenada» y salen con código 0. La primera prueba reveló que la interfaz esperaba a cerrar las conexiones push abiertas y Docker la mataba (código 137); se corrigió con un tiempo de cierre de 3 s. |
 | REQ-0060 | cumple | Inspección: estilo.css y tablero de Grafana usan los mismos umbrales y colores de estado. |
 | REQ-0061 | cumple | Demostración en el navegador: la maqueta 3D (glTF generado de estructura.json) colorea cada estación según su Q y K y, al pulsar una, abre su ficha con tags, valor y calidad; sin conexión a la CDN carga el plano 2D. |
