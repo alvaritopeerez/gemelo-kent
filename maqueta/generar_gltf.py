@@ -39,6 +39,8 @@ EXAGERACION = 1.5
 RADIO_URBANO_M = 1700  # tramo del Kent que se colorea con el estado del gemelo
 
 ANCHO_RIO = {"Kent": 34.0, "Sprint": 20.0, "Mint": 22.0}
+RADIO_BARRERAS_M = 230   # tramo de orilla que cubren las barreras temporales
+ALTO_BARRERA = 18.0      # exagerado, como el resto de alturas de la maqueta, para que se vea desde la vista de Kendal
 ANCHO_VIAL = {"motorway": 22, "trunk": 18, "primary": 14, "secondary": 11, "tertiary": 9,
               "residential": 6, "unclassified": 6, "living_street": 5, "rail": 7}
 ALTURA_EDIFICIO = {"house": 7, "detached": 7.5, "semidetached_house": 7.5, "terrace": 8, "residential": 9,
@@ -282,6 +284,38 @@ def cinta(geo: Geo, pl: Plano, puntos_xz, ancho, encima, color=None, paso=25.0):
         previo = (i1, i2)
 
 
+def cara(geo: Geo, esquinas, normal, color=None):
+    """Cuadrilátero con la cara delantera mirando hacia `normal` (ordena los vértices si hace falta)."""
+    a, b, c, d = esquinas
+    u = [b[i] - a[i] for i in range(3)]
+    v = [c[i] - a[i] for i in range(3)]
+    cruz = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if sum(cruz[i] * normal[i] for i in range(3)) < 0:
+        a, b, c, d = a, d, c, b
+    i = [geo.vertice(q, normal, color) for q in (a, b, c, d)]
+    geo.triangulo(i[0], i[1], i[2])
+    geo.triangulo(i[0], i[2], i[3])
+
+
+def muro(geo: Geo, pl: Plano, puntos_xz, alto, grosor):
+    """Muro bajo que sigue una línea apoyado en el relieve (las barreras temporales de Victoria Bridge)."""
+    for (x0, z0), (x1, z1) in zip(puntos_xz, puntos_xz[1:]):
+        dx, dz = x1 - x0, z1 - z0
+        m = math.hypot(dx, dz) or 1.0
+        nx, nz = -dz / m, dx / m
+        g = grosor / 2
+        y0 = pl.y(*pl.latlon(x0, z0))
+        y1 = pl.y(*pl.latlon(x1, z1))
+        izq = [(x0 + nx * g, z0 + nz * g, y0), (x1 + nx * g, z1 + nz * g, y1)]
+        der = [(x0 - nx * g, z0 - nz * g, y0), (x1 - nx * g, z1 - nz * g, y1)]
+        for lado, n in ((izq, (nx, 0, nz)), (der, (-nx, 0, -nz))):
+            (ax, az, ay), (bx, bz, by) = lado
+            cara(geo, [(ax, ay - 2, az), (bx, by - 2, bz), (bx, by + alto, bz), (ax, ay + alto, az)], n)
+        (ax, az, ay), (bx, bz, by) = izq
+        (cx, cz, cy), (ex, ez, ey) = der
+        cara(geo, [(ax, ay + alto, az), (bx, by + alto, bz), (ex, ey + alto, ez), (cx, cy + alto, cz)], (0, 1, 0))
+
+
 def orejas(pol):
     """Triangulación por recorte de orejas de un polígono simple (lista de (x, z))."""
     n = len(pol)
@@ -413,6 +447,30 @@ def main():
                      {"id": "KNT-URB", "tipo": "tramo", "rio": "River Kent", "nombre": elementos["KNT-URB"]["nombre"]})
             else:
                 nodo(clave, g.malla(clave.lower(), geo, agua), {"id": clave, "tipo": "tramo", "rio": f"River {clave[4:].title()}"})
+        # Barreras temporales en las dos orillas junto al punto de protección. Ocultas en el
+        # glTF: el visor las enseña cuando el plan de actuación las da por preparadas o montadas.
+        prt = elementos["KNT-URB-PRT"]
+        cx, cz = pl.xz(prt["lat"], prt["lon"])
+        barreras = Geo()
+        separacion = ANCHO_RIO["Kent"] * 1.25 / 2 + 5
+        for nombre_rio, linea in lineas_rio:
+            if "Kent" not in nombre_rio:
+                continue
+            pts = densificar([pl.xz(lat, lon) for lat, lon in linea], 12.0)
+            cerca = [k for k, q in enumerate(pts) if math.hypot(q[0] - cx, q[1] - cz) < RADIO_BARRERAS_M]
+            if len(cerca) < 2:
+                continue
+            tramo = pts[cerca[0]:cerca[-1] + 1]
+            for signo in (1, -1):
+                orilla = []
+                for k, (x, z) in enumerate(tramo):
+                    a, b = tramo[max(0, k - 1)], tramo[min(len(tramo) - 1, k + 1)]
+                    dx, dz = b[0] - a[0], b[1] - a[1]
+                    m = math.hypot(dx, dz) or 1.0
+                    orilla.append((x - dz / m * separacion * signo, z + dx / m * separacion * signo))
+                muro(barreras, pl, orilla, ALTO_BARRERA, 11.0)
+        nodo("KNT-URB-BAR", g.malla("barreras", barreras, g.material("barrera", (0.98, 0.78, 0.10, 1), rugosidad=0.5)),
+             {"id": "KNT-URB-BAR", "tipo": "barrera", "nombre": "Barreras temporales de Victoria Bridge (supuesto del proyecto)"})
         arroyos = Geo()
         for linea in (t for a in osm["arroyos"] for t in recortar(a["p"], rel["caja"])):
             pts = [pl.xz(lat, lon) for lat, lon in linea]

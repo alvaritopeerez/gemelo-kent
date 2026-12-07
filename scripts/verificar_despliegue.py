@@ -224,6 +224,13 @@ def ensayo(base="http://localhost:8100", modelos="http://localhost:8101", grafan
                      {"decision": "aceptada", "comentario": "prueba automática en GitHub Actions"},
                      usuario="guardia", clave="guardia-kent")
         comprobar("el técnico de guardia acepta la recomendación (lazo de retorno)", c == 200, f"código {c}")
+        plan = ((d or {}).get("datos") or {}).get("actuacion") or {}
+        tareas = [t["id"] for t in plan.get("tareas", [])]
+        comprobar("al aceptar se abre el plan de actuación", "barreras_prep" in tareas, f"{plan.get('estado')}: {', '.join(tareas)}")
+        c, _ = pedir(base + "/api/actuacion/tareas/barreras_prep", "POST", {}, usuario="guardia", clave="guardia-kent")
+        c2, d2 = pedir(base + "/api/maqueta", usuario="guardia", clave="guardia-kent")
+        barreras = ((d2 or {}).get("datos") or {}).get("barreras")
+        comprobar("la tarea se marca y la maqueta ve las barreras", c == 200 and barreras == "preparadas", f"código {c}, barreras {barreras}")
 
     grafana_con_datos(grafana, "kent-ensayo", ".env.dev", opcionales=(9,))
 

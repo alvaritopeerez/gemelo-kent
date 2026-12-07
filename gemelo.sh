@@ -47,8 +47,9 @@ case "$orden" in
   muestra)  docker compose run --rm --no-deps -v "$PWD/datos_muestra:/salida" --entrypoint sh conector-ea -c "cp -r /lago/raw/ea/readings /salida/" ;;
   ensayo-arrancar)
             preparar
-            # "demo": las primeras 8 h y media de la grabación pasan en medio minuto y AVISO llega en unos 2 min.
-            if [ "$arg" = demo ]; then export RAPIDO_HASTA=2026-11-30T12:30:00Z; else export RAPIDO_HASTA=; fi
+            # "demo": las 10 h de calma pasan en unos 20 s; desde ahí, a 120x, VIGILANCIA y AVISO en menos de un minuto.
+            if [ "$arg" = demo ]; then export RAPIDO_HASTA=2026-11-30T14:00:00Z; else export RAPIDO_HASTA=; fi
+            export FACTOR_RAPIDO=2000
             docker compose "${DEV[@]}" down -v 2>/dev/null   # cada ensayo empieza limpio
             docker compose "${DEV[@]}" up -d --build; echo "Ensayo: http://localhost:8100" ;;
   ensayo-parar) docker compose "${DEV[@]}" down -v ;;

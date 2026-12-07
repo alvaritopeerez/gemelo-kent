@@ -33,6 +33,14 @@ async def main(base: str, prefijo: str) -> int:
         await pagina.click("button[type=submit]")
         await pagina.wait_for_url(base + "/")
         await pagina.wait_for_timeout(4000)
+        # Si hay plan de actuación abierto, se marca una tarea desde la interfaz, como lo haría el técnico.
+        boton = pagina.locator("#actuacion button[data-tarea]").first
+        if await boton.count():
+            antes = await pagina.locator("#actuacion li.hecha").count()
+            await boton.click()
+            await pagina.wait_for_timeout(1500)
+            if await pagina.locator("#actuacion li.hecha").count() <= antes:
+                fallos.append("el botón «Hecho» del plan de actuación no marca la tarea")
         await pagina.screenshot(path=f"{prefijo}_operacion.png")
         await pagina.click('nav button[data-vista="maqueta"]')
         await pagina.wait_for_timeout(12000)

@@ -59,6 +59,7 @@ function pintarEstado(d) {
   $("#tarjeta-rec").className = "tarjeta borde-" + (st ? st.v : "sin");
   reglaVB(vb, s["GD.KENT_VB.level_pred_1h"], s["GD.KENT_VB.level_pred_2h"]);
   pintarRecomendacion(d.recomendacion);
+  pintarActuacion(d.actuacion);
   const tb = $("#tabla-senales tbody");
   tb.innerHTML = "";
   Object.keys(s).sort().forEach((t) => {
@@ -107,10 +108,32 @@ async function responder(decision) {
   try {
     const fb = await api(`/api/recomendacion/${id}/respuesta`, { method: "POST",
       body: JSON.stringify({ decision, comentario: $("#rec-comentario").value }) });
-    $("#rec-respuesta").textContent = `Respuesta registrada: ${fb.decision} por ${fb.usuario}`;
+    $("#rec-respuesta").textContent = `Respuesta registrada: ${fb.decision} por ${fb.usuario}`
+      + (fb.decision === "aceptada" && fb.actuacion && !fb.actuacion.cerrada ? ". Se abre el plan de actuación." : "");
     $("#rec-comentario").value = "";
+    pintarActuacion(fb.actuacion);
   } catch (e) { $("#rec-respuesta").textContent = "No se pudo registrar: " + e.message; }
 }
+
+// Plan de actuación: lo que se abre al aceptar una recomendación. El técnico marca cada tarea al hacerla.
+function hora(ts) { const d = new Date(Date.parse(ts)); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`; }
+function pintarActuacion(a) {
+  const caja = $("#actuacion");
+  if (!a || !a.tareas) { caja.innerHTML = ""; return; }
+  const puede = ROLES[yo.rol] >= 2 && !a.cerrada;
+  const filas = a.tareas.map((t) => t.hecha
+    ? `<li class="hecha"><span class="marca">✓</span>${t.texto} <small>${t.hecha.usuario}, ${hora(t.hecha.ts)}</small></li>`
+    : `<li><span class="marca"></span>${t.texto} ${puede ? `<button data-tarea="${t.id}">Hecho</button>` : "<small>pendiente</small>"}</li>`).join("");
+  const hechas = a.tareas.filter((t) => t.hecha).length;
+  caja.innerHTML = `<h3>Plan de actuación · ${a.estado} <small>${a.cerrada ? `cerrado a las ${hora(a.cerrada)}` : `${hechas} de ${a.tareas.length} hechas · abierto a las ${hora(a.abierta)}`}</small></h3><ul>${filas}</ul>`;
+  caja.classList.toggle("cerrada", !!a.cerrada);
+  caja.querySelectorAll("button[data-tarea]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { pintarActuacion(await api(`/api/actuacion/tareas/${b.dataset.tarea}`, { method: "POST" })); }
+    catch (e) { b.disabled = false; errorTarea(e); }
+  }));
+}
+function errorTarea(e) { $("#rec-respuesta").textContent = "No se pudo registrar: " + e.message; }
 $("#rec-aceptar").addEventListener("click", () => responder("aceptada"));
 $("#rec-rechazar").addEventListener("click", () => responder("rechazada"));
 
@@ -187,6 +210,10 @@ function escuchar() {
     if (viejo) viejo.replaceWith(itemAlerta(a)); else $("#lista-alertas").prepend(itemAlerta(a));
   });
   es.addEventListener("recomendacion", (e) => pintarRecomendacion(JSON.parse(e.data)));
+  es.addEventListener("actuacion", (e) => {
+    pintarActuacion(JSON.parse(e.data));
+    if (document.querySelector("#v-maqueta.activa")) api("/api/maqueta").then((d) => colorear(d));
+  });
   let pendiente = null;
   es.addEventListener("tag", () => { clearTimeout(pendiente); pendiente = setTimeout(refrescar, 800); });
 }
@@ -249,7 +276,7 @@ async function visor3D(datos) {
 
   const gltf = await new GLTFLoader().loadAsync("/maqueta/kent.gltf");
   escena.add(gltf.scene);
-  let urbano = null;
+  let urbano = null, barrera = null;
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const tipo = o.userData.tipo;
@@ -260,6 +287,7 @@ async function visor3D(datos) {
       o.material.polygonOffsetUnits = tipo === "tramo" ? -4 : -2;
     }
     if (o.userData.id === "KNT-URB") urbano = o;
+    if (tipo === "barrera") { barrera = o; o.material = o.material.clone(); o.visible = false; }
     if (tipo === "equipo") { o.material = o.material.clone(); objetos[o.userData.id] = o; }
   });
 
@@ -320,6 +348,19 @@ async function visor3D(datos) {
       g.add(regla.etq);
     }
     reglas[el.id] = regla;
+  }
+
+  // Barreras temporales: el plan de actuación dice si están preparadas (translúcidas) o montadas.
+  let etqBarrera = null;
+  if (barrera) {
+    const caja3 = new THREE.Box3().setFromObject(barrera);
+    const div = document.createElement("div");
+    div.className = "etq barrera";
+    etqBarrera = new CSS2DObject(div);
+    etqBarrera.center.set(0.5, 0);
+    etqBarrera.position.set((caja3.min.x + caja3.max.x) / 2, caja3.min.y - 10, caja3.max.z);
+    etqBarrera.visible = false;
+    escena.add(etqBarrera);
   }
 
   // Vistas: la cuenca entera y Kendal
@@ -391,6 +432,13 @@ async function visor3D(datos) {
     ultimaMaqueta = d;
     estado = d.estado ? Number(d.estado.v) : -1;
     const est = estado >= 0 ? ESTADOS[estado] : "SIN DATOS";
+    if (barrera) {
+      barrera.visible = etqBarrera.visible = !!d.barreras;
+      const montadas = d.barreras === "montadas";
+      barrera.material.transparent = !montadas;
+      barrera.material.opacity = montadas ? 1 : 0.5;
+      etqBarrera.element.textContent = montadas ? "Barreras montadas" : "Barreras preparadas";
+    }
     const chipEstado = `<span class="chip" style="background:${estado >= 0 ? COLOR_ESTADO[estado] : COLORES.sin_datos}">Kendal · ${est}</span>`;
     for (const el of d.elementos) {
       const rg = reglas[el.id];

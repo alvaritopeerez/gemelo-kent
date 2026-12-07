@@ -5,7 +5,9 @@ Reúne, detrás de una sola dirección (http://localhost:8000):
              cualquier componente las genere, categorías, gravedad y filtro
              por rol (guía 4.8)
   - SRV-REC  recomendación del gemelo y respuesta del técnico de guardia:
-             es el lazo de retorno hacia el mundo físico
+             es el lazo de retorno hacia el mundo físico. Al aceptarla se abre
+             un plan de actuación con las tareas de ese estado, que el técnico
+             va marcando como hechas (y la maqueta muestra las barreras)
   - SRV-PREV estado actual, previsiones e histórico
   - SRV-MAQ  maqueta digital con el estado en vivo de cada elemento y
              detección de discrepancias con la configuración real (as-built)
@@ -143,6 +145,13 @@ class Estado:
         self.asbuilt: dict[str, dict] = {}
         self.recomendacion: dict | None = None
         self.respuestas: list[dict] = []
+        self.actuacion: dict | None = None
+        f = REGISTROS / "actuacion.json"
+        if f.exists():
+            try:
+                self.actuacion = json.loads(f.read_text(encoding="utf-8"))
+            except ValueError:
+                pass
         self.alertas: deque = deque(maxlen=1000)
         self.clientes: set[asyncio.Queue] = set()
         self.bucle: asyncio.AbstractEventLoop | None = None
@@ -329,7 +338,7 @@ def estado(u=Depends(usuario_actual)):
     senales = {t: {**m, "unidad": cat.get(t, {}).get("unidad"), "elemento": cat.get(t, {}).get("elemento")}
                for t, m in E.ultimos.items()}
     return respuesta({"senales": senales, "recomendacion": E.recomendacion,
-                      "estado": E.ultimos.get("GD.KENT.state")})
+                      "estado": E.ultimos.get("GD.KENT.state"), "actuacion": E.actuacion})
 
 
 @app.get("/api/historico")
@@ -407,15 +416,92 @@ def responder(rec_id: str, r: Respuesta, u=Depends(requiere("operador"))):
         raise HTTPException(409, "esa recomendación ya no es la vigente")
     fb = {"recomendacion": rec_id, "decision": r.decision, "comentario": r.comentario[:500],
           "usuario": u["nombre"], "estado": E.recomendacion.get("estado_texto")}
-    publicar(MQTT, tema("GD.KENT.recommendation.feedback"),
-             mensaje("GD.KENT.recommendation.feedback", json.dumps(fb, ensure_ascii=False), 0, 0, ahora_iso(),
-                     fuente="IHM", **fb))
+    if MQTT:
+        publicar(MQTT, tema("GD.KENT.recommendation.feedback"),
+                 mensaje("GD.KENT.recommendation.feedback", json.dumps(fb, ensure_ascii=False), 0, 0, ahora_iso(),
+                         fuente="IHM", **fb))
     E.respuestas.append({"ts": ahora_iso(), **fb})
     E.recomendacion["respuesta"] = fb
     auditar("respuesta_recomendacion", u["nombre"], fb)
     nueva_alerta("hidrologica", "info", f"Recomendación {r.decision} por {u['nombre']}",
                  r.comentario or "(sin comentario)", "SRV-REC", "KNT-URB-PRT", fb)
-    return respuesta(fb)
+    if r.decision == "aceptada":
+        abrir_actuacion(E.recomendacion, u["nombre"])
+    return respuesta({**fb, "actuacion": E.actuacion})
+
+
+# ---------------------------------------------------------------- plan de actuación
+# Lo que hace el técnico cuando acepta una recomendación. Las tareas salen del
+# protocolo de cada estado (las mismas acciones que propone MOD-003, separadas
+# en pasos que se pueden marcar). "barreras_prep" y "barreras" se ven en la maqueta.
+TAREAS = {
+    1: [("guardia", "Confirmar la disponibilidad del equipo de guardia"),
+        ("seguimiento", "Revisar el panel cada 15 minutos")],
+    2: [("guardia", "Confirmar la disponibilidad del equipo de guardia"),
+        ("barreras_prep", "Llevar las barreras temporales a Victoria Bridge"),
+        ("vecinos", "Avisar a los vecinos de las calles ribereñas")],
+    3: [("barreras", "Montar las barreras en las dos orillas de Victoria Bridge"),
+        ("paso", "Cortar el paso peatonal junto a Victoria Bridge"),
+        ("emergencias", "Coordinar con los servicios de emergencia")],
+}
+RETIRADA = ("retirar", "Retirar las barreras y cerrar la actuación")
+
+
+def guardar_actuacion():
+    (REGISTROS / "actuacion.json").write_text(json.dumps(E.actuacion, ensure_ascii=False), encoding="utf-8")
+    E.difundir("actuacion", E.actuacion or {})
+
+
+def abrir_actuacion(rec: dict, usuario: str):
+    """Abre (o actualiza) el plan con las tareas del estado de la recomendación.
+    Lo ya hecho en un plan anterior se conserva; con NORMAL solo queda retirar."""
+    nivel = int(rec.get("estado") or 0)
+    previa = E.actuacion if E.actuacion and not E.actuacion.get("cerrada") else None
+    if previa and previa.get("recomendacion") == rec.get("id"):
+        return  # misma recomendación aceptada dos veces: el plan ya está abierto
+    lista = TAREAS.get(nivel, [])
+    if nivel == 0:
+        if not previa:
+            return  # nada que hacer: seguimiento ordinario
+        lista = [RETIRADA]
+    hechas = {t["id"]: t for t in (previa or {}).get("tareas", []) if t.get("hecha")}
+    tareas = [hechas.pop(i, {"id": i, "texto": txt, "hecha": None}) for i, txt in lista]
+    tareas += list(hechas.values())  # lo hecho antes sigue a la vista
+    E.actuacion = {"id": (previa or {}).get("id") or str(uuid.uuid4())[:8], "recomendacion": rec.get("id"),
+                   "estado": rec.get("estado_texto"), "nivel": nivel, "abierta": (previa or {}).get("abierta") or ahora_iso(),
+                   "por": usuario, "cerrada": None, "tareas": tareas}
+    auditar("actuacion_abierta", usuario, {"actuacion": E.actuacion["id"], "estado": rec.get("estado_texto"),
+                                           "tareas": [t["id"] for t in tareas if not t["hecha"]]})
+    guardar_actuacion()
+
+
+def barreras() -> str | None:
+    """Lo que la maqueta debe dibujar en Victoria Bridge."""
+    a = E.actuacion
+    if not a or a.get("cerrada"):
+        return None
+    hechas = {t["id"] for t in a["tareas"] if t.get("hecha")}
+    return "montadas" if "barreras" in hechas else "preparadas" if "barreras_prep" in hechas else None
+
+
+@app.post("/api/actuacion/tareas/{tarea_id}")
+def marcar_tarea(tarea_id: str, u=Depends(requiere("operador"))):
+    a = E.actuacion
+    if not a or a.get("cerrada"):
+        raise HTTPException(409, "no hay ninguna actuación abierta")
+    t = next((t for t in a["tareas"] if t["id"] == tarea_id), None)
+    if not t:
+        raise HTTPException(404, "esa tarea no está en el plan")
+    if not t["hecha"]:
+        t["hecha"] = {"ts": ahora_iso(), "usuario": u["nombre"]}
+        auditar("tarea_hecha", u["nombre"], {"actuacion": a["id"], "tarea": tarea_id})
+        nueva_alerta("hidrologica", "info", f"Actuación: {t['texto']}", f"Hecho por {u['nombre']}.",
+                     "SRV-REC", "KNT-URB-PRT", {"actuacion": a["id"], "tarea": tarea_id})
+        if tarea_id == RETIRADA[0]:
+            a["cerrada"] = ahora_iso()
+            auditar("actuacion_cerrada", u["nombre"], {"actuacion": a["id"]})
+        guardar_actuacion()
+    return respuesta(a)
 
 
 @app.get("/api/maqueta")
@@ -434,7 +520,7 @@ def maqueta(u=Depends(usuario_actual)):
             else:
                 peor = "ok"
         salida.append({**el, "vivo": vivos, "salud": peor})
-    return respuesta({"elementos": salida, "estado": E.ultimos.get("GD.KENT.state"),
+    return respuesta({"elementos": salida, "estado": E.ultimos.get("GD.KENT.state"), "barreras": barreras(),
                       "asbuilt": E.asbuilt, "origen": ESTRUCTURA["origen_coordenadas"]})
 
 
