@@ -23,7 +23,7 @@ Resultados de las pruebas del 05/12/2026 y siguientes.
 | REQ-0027 | cumple | API documentada en http://localhost:8001/docs con /modelos, /modelos/{id}, /modelos/MOD-002/ejecutar y /modelos/MOD-001/simular. |
 | REQ-0030 | cumple | Entorno de ensayo con la crecida del 30/11: el servicio de modelos calcula en cuanto llega la lectura (bucle de 2 s) y la alerta de AVISO se registró en el mismo segundo que el cambio de estado (20:40:46 UTC). |
 | REQ-0031 | cumple | Inspección de la recomendación en vivo: seis fundamentos (nivel, previsión con intervalo, probabilidad, variante, previsión de lluvia, aviso de variante). |
-| REQ-0032 | cumple | Prueba de aceptación: el usuario guardia acepta la recomendación 8e136e3b; queda en GD.KENT.recommendation.feedback y en la auditoría. |
+| REQ-0032 | cumple | Prueba de aceptación: el usuario guardia acepta la recomendación 8e136e3b; queda en GD.KENT.recommendation.feedback y en la auditoría. Al aceptarla se abre el plan de actuación; GitHub Actions marca una tarea y comprueba que la maqueta ve las barreras. |
 | REQ-0033 | cumple | Prueba test_decision_escalonada (cuatro estados). |
 | REQ-0034 | cumple | Prueba test_diagnostico_modos_de_fallo (FM-01 a FM-06) y FM-01 en vivo con el ensayo de corte y con el pluviómetro 585022; alerta «Resuelto» al terminar. |
 | REQ-0035 | cumple | Pytest y prueba en vivo: con las mismas alertas, consulta ve 0, guardia 4 y admin 38. |
