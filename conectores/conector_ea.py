@@ -57,6 +57,18 @@ REFRESCO_ASBUILT_S = 6 * 3600
 log = registro("conector-ea")
 
 
+def mensajes_previos(datos: dict) -> dict:
+    """Tras un reinicio, el último valor guardado de cada tag hace de «mensaje anterior»:
+    si la EA va con retraso justo al arrancar, la señal se marca obsoleta (Q=1) pero
+    conserva su último valor, en vez de quedarse sin valor."""
+    previos = {}
+    for tag, ts in datos.get("ultimo_ts", {}).items():
+        v = datos.get("ultimo_valor", {}).get(tag)
+        if v is not None:
+            previos[tag] = {"body": {"v": v, "k": 0, "ts": ts}}
+    return previos
+
+
 class Conector:
     def __init__(self):
         self.tags = tags_de_sistema("EA")
@@ -82,6 +94,7 @@ class Conector:
             for tag, v in datos.get("ultimo_valor", {}).items():
                 if tag in self.estado_k:
                     self.estado_k[tag].ultimo_valor = v
+            self.ultimo_msg = mensajes_previos(datos)
             log.info("estado recuperado: %d tags con última marca temporal", len(self.ultimo_ts))
 
     def _guardar_estado(self):

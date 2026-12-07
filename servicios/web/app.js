@@ -54,7 +54,10 @@ function pintarEstado(d) {
   $("#c-p2").textContent = s["GD.KENT_VB.level_pred_2h"] ? `${coma(s["GD.KENT_VB.level_pred_2h"].v)} m` : "—";
   const p = s["GD.KENT_VB.p_aviso_2h"];
   $("#c-prob").textContent = p ? `${Math.round(p.v * 100)} %` : "—";
-  $("#c-ts").textContent = vb ? `Última lectura: ${fecha(Date.parse(vb.ts))} UTC, ${hace(vb.ts)} (Q=${vb.q}, K=${vb.k})` : "";
+  // Si la señal está obsoleta, la hora que importa es la del último dato, no la de la comprobación.
+  const tsVB = vb && vb.ultimo_dato ? vb.ultimo_dato : vb && vb.ts;
+  $("#c-ts").textContent = vb ? `Última lectura: ${fecha(Date.parse(tsVB))} UTC, ${hace(tsVB)} (Q=${vb.q}, K=${vb.k})`
+    + (vb.motivo === "obsoleto" ? " · la EA no ha publicado datos nuevos" : vb.motivo === "comunicacion" ? " · la API no responde" : "") : "";
   $("#c-obs").style.color = vb && vb.v >= 2.66 ? "var(--alerta)" : vb && vb.v >= 2.0 ? "var(--aviso)" : "";
   $("#tarjeta-rec").className = "tarjeta borde-" + (st ? st.v : "sin");
   reglaVB(vb, s["GD.KENT_VB.level_pred_1h"], s["GD.KENT_VB.level_pred_2h"]);
