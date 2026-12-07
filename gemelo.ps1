@@ -105,8 +105,8 @@ switch ($orden) {
   }
   "ensayo-arrancar" {
     Preparar-Env
-    # "demo": las 10 h de calma de la grabación pasan en unos 20 s; desde ahí, a 120x, VIGILANCIA y AVISO en menos de un minuto.
-    $env:RAPIDO_HASTA = if ($arg -eq "demo") { "2026-11-30T14:00:00Z" } else { "" }
+    # "demo": las 9 h de calma de la grabación pasan en unos 15 s; desde ahí, a 120x, se ve subir el río: VIGILANCIA a los ~25 s y AVISO a los ~60 s.
+    $env:RAPIDO_HASTA = if ($arg -eq "demo") { "2026-11-30T13:00:00Z" } else { "" }
     $env:FACTOR_RAPIDO = "2000"
     # Cada ensayo empieza limpio: los datos del ensayo anterior se borran (los de producción no se tocan).
     # Sin redirigir la salida: en Windows PowerShell, con "Stop", redirigir el stderr de docker lo convierte en error.

@@ -11,7 +11,7 @@ Datos: Environment Agency, *real-time flood-monitoring API*, Open Government Lic
 1. Instalar y abrir Docker Desktop, y esperar a que indique que el motor está en marcha.
 2. Descargar el repositorio (en GitHub, **Code > Download ZIP**) y descomprimirlo en una carpeta local, **no** en OneDrive ni en otra carpeta sincronizada.
 3. Doble clic en `PRIMER_ARRANQUE.bat`. Construye y levanta el gemelo (la primera vez tarda unos minutos) y abre http://localhost:8000. Usuario `guardia`, clave `guardia-kent`.
-4. Para ver una crecida real sin esperar a que llueva: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 ensayo-arrancar demo` y abrir http://localhost:8100; en menos de un minuto pasa a AVISO.
+4. Para ver una crecida real sin esperar a que llueva: `powershell -ExecutionPolicy Bypass -File .\gemelo.ps1 ensayo-arrancar demo` y abrir http://localhost:8100; en poco más de un minuto pasa por VIGILANCIA y llega a AVISO.
 
 Los ficheros descargados de Internet pueden estar bloqueados para PowerShell; `PRIMER_ARRANQUE.bat` y la forma `powershell -ExecutionPolicy Bypass -File …` lo evitan sin cambiar la configuración del equipo.
 
@@ -38,7 +38,7 @@ En Windows se usa `gemelo.ps1` desde PowerShell; en Linux o macOS, `gemelo.sh` c
 | `.\gemelo.ps1 copia` | Copia de seguridad en `copias/<fecha>`: InfluxDB, lago, registros y repositorio de modelos |
 | `.\gemelo.ps1 restaurar copias\<fecha>` | Restaura una copia |
 | `.\gemelo.ps1 muestra` | Copia las lecturas reales del lago a `datos_muestra/` para el entorno de ensayo |
-| `.\gemelo.ps1 ensayo-arrancar [demo]` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100). Con `demo` pasa la calma en segundos y llega a AVISO en menos de un minuto; siempre arranca limpio |
+| `.\gemelo.ps1 ensayo-arrancar [demo]` / `ensayo-parar` | Entorno de ensayo: reproduce la crecida real del 30/11 guardada en `datos_muestra/`, acelerada 120 veces, con volúmenes y puertos propios (http://localhost:8100). Con `demo` pasa la calma en segundos y llega a AVISO en poco más de un minuto; siempre arranca limpio |
 
 **Importante: carpetas sincronizadas (OneDrive, Dropbox…).** OneDrive puede dejar en el disco solo un marcador de los ficheros que no se han abierto hace tiempo y descargarlos cuando alguien los abre. Docker no pide esa descarga, así que la construcción falla con «invalid file request». Recién descomprimido suele funcionar, porque los ficheros acaban de escribirse en el disco, pero puede fallar días después. Hay dos soluciones:
 
