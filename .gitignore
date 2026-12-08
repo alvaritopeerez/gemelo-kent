@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 registro_arranque.txt
+
+# Configuración del editor de cada uno
+.vscode/
