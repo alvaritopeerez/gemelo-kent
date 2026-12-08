@@ -3,7 +3,7 @@
 Solo usa la biblioteca estándar, así que corre en cualquier máquina con
 Python 3, dentro o fuera de Docker. La usa el flujo de GitHub Actions
 (.github/workflows/verificar.yml) para probar el gemelo en una máquina
-distinta del portátil del autor, y se puede lanzar a mano:
+distinta de mi portátil, y se puede lanzar a mano:
 
   python scripts/verificar_despliegue.py produccion      # datos en vivo de la EA
   python scripts/verificar_despliegue.py ensayo          # crecida del 30/11 reproducida

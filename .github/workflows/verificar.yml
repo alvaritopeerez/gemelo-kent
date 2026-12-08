@@ -1,4 +1,4 @@
-# Prueba el gemelo en una máquina distinta del portátil del autor (REQ-0050).
+# Prueba el gemelo en una máquina distinta de mi portátil (REQ-0050).
 # Cada vez que se sube un cambio, un servidor limpio de GitHub (Ubuntu, sin
 # nada del proyecto instalado) descarga el repositorio, construye las
 # imágenes, levanta producción con datos reales de la Environment Agency,
@@ -49,7 +49,7 @@ jobs:
       - name: Pruebas automatizadas dentro del contenedor
         run: ./gemelo.sh pruebas
 
-      # El ensayo y la copia se lanzan con el script de Windows (PowerShell), que es el que usa el autor.
+      # El ensayo y la copia se lanzan con el script de Windows (PowerShell), que es el que uso yo.
       - name: Arrancar el entorno de ensayo en paralelo (gemelo.ps1)
         run: |
           pwsh -NoProfile -File ./gemelo.ps1 ensayo-arrancar demo
