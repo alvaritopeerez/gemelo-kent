@@ -39,8 +39,10 @@ EXAGERACION = 1.5
 RADIO_URBANO_M = 1700  # tramo del Kent que se colorea con el estado del gemelo
 
 ANCHO_RIO = {"Kent": 34.0, "Sprint": 20.0, "Mint": 22.0}
+RADIO_RIBERA_M = 650     # centro de Kendal alrededor del punto de protección
+DISTANCIA_RIBERA_M = 70  # edificios a menos de esto del eje del Kent: «calles ribereñas»
 RADIO_BARRERAS_M = 230   # tramo de orilla que cubren las barreras temporales
-ALTO_BARRERA = 18.0      # exagerado, como el resto de alturas de la maqueta, para que se vea desde la vista de Kendal
+ALTO_BARRERA = 26.0      # exagerado, como el resto de alturas de la maqueta, para que se vea desde la vista de Kendal
 ANCHO_VIAL = {"motorway": 22, "trunk": 18, "primary": 14, "secondary": 11, "tertiary": 9,
               "residential": 6, "unclassified": 6, "living_street": 5, "rail": 7}
 ALTURA_EDIFICIO = {"house": 7, "detached": 7.5, "semidetached_house": 7.5, "terrace": 8, "residential": 9,
@@ -468,8 +470,8 @@ def main():
                     dx, dz = b[0] - a[0], b[1] - a[1]
                     m = math.hypot(dx, dz) or 1.0
                     orilla.append((x - dz / m * separacion * signo, z + dx / m * separacion * signo))
-                muro(barreras, pl, orilla, ALTO_BARRERA, 11.0)
-        nodo("KNT-URB-BAR", g.malla("barreras", barreras, g.material("barrera", (0.98, 0.78, 0.10, 1), rugosidad=0.5)),
+                muro(barreras, pl, orilla, ALTO_BARRERA, 15.0)
+        nodo("KNT-URB-BAR", g.malla("barreras", barreras, g.material("barrera", (1.0, 0.80, 0.0, 1), rugosidad=0.4)),
              {"id": "KNT-URB-BAR", "tipo": "barrera", "nombre": "Barreras temporales de Victoria Bridge (supuesto del proyecto)"})
         arroyos = Geo()
         for linea in (t for a in osm["arroyos"] for t in recortar(a["p"], rel["caja"])):
@@ -490,8 +492,24 @@ def main():
         nodo("viales", g.malla("viales", viales, g.material("vial", (1, 1, 1, 1), doble=True)), {"tipo": "referencia"})
         nodo("ferrocarril", g.malla("ferrocarril", tren, g.material("ferrocarril", (0.38, 0.34, 0.33, 1), doble=True)),
              {"tipo": "referencia"})
-        nodo("edificios", g.malla("edificios", edificios_malla(pl, osm["edificios"]),
+        # Las casas de la orilla del Kent en el centro son las que avisa el plan de actuación:
+        # van en su propio nodo para que el visor pueda resaltarlas.
+        kent_centro = [q for nombre_rio, linea in lineas_rio if "Kent" in nombre_rio
+                       for q in densificar([pl.xz(lat, lon) for lat, lon in linea], 12.0)
+                       if math.hypot(q[0] - cx, q[1] - cz) < RADIO_RIBERA_M]
+
+        def en_ribera(ed):
+            pol = [pl.xz(lat, lon) for lat, lon in ed["p"]]
+            x, z = sum(q[0] for q in pol) / len(pol), sum(q[1] for q in pol) / len(pol)
+            return any(math.hypot(x - a, z - b) < DISTANCIA_RIBERA_M for a, b in kent_centro)
+
+        riberenos = [ed for ed in osm["edificios"] if ed["p"] and en_ribera(ed)]
+        resto = [ed for ed in osm["edificios"] if not (ed["p"] and en_ribera(ed))]
+        nodo("edificios", g.malla("edificios", edificios_malla(pl, resto),
                                   g.material("edificio", (1, 1, 1, 1), rugosidad=0.85, doble=True)), {"tipo": "referencia"})
+        nodo("KNT-URB-VEC", g.malla("riberenos", edificios_malla(pl, riberenos),
+                                    g.material("ribereno", (1, 1, 1, 1), rugosidad=0.85, doble=True)),
+             {"id": "KNT-URB-VEC", "tipo": "riberenos", "nombre": "Edificios de las calles ribereñas del centro", "n": len(riberenos)})
     else:
         # Sin geografía descargada: maqueta esquemática con tramos rectos entre estaciones.
         aux = est["puntos_auxiliares"]

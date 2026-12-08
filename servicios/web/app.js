@@ -279,7 +279,7 @@ async function visor3D(datos) {
 
   const gltf = await new GLTFLoader().loadAsync("/maqueta/kent.gltf");
   escena.add(gltf.scene);
-  let urbano = null, barrera = null;
+  let urbano = null, barrera = null, riberenos = null;
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
     const tipo = o.userData.tipo;
@@ -291,6 +291,7 @@ async function visor3D(datos) {
     }
     if (o.userData.id === "KNT-URB") urbano = o;
     if (tipo === "barrera") { barrera = o; o.material = o.material.clone(); o.visible = false; }
+    if (tipo === "riberenos") { riberenos = o; o.material = o.material.clone(); }
     if (tipo === "equipo") { o.material = o.material.clone(); objetos[o.userData.id] = o; }
   });
 
@@ -366,6 +367,55 @@ async function visor3D(datos) {
     escena.add(etqBarrera);
   }
 
+  // Más señales del plan de actuación: las casas de la ribera que hay que avisar, el equipo
+  // de guardia junto al punto de protección y, en ALERTA, el paso cortado en Victoria Bridge.
+  const etqSuelta = (clase, x, y, z) => {
+    const div = document.createElement("div");
+    div.className = "etq " + clase;
+    const o = new CSS2DObject(div);
+    o.center.set(0.5, 1);
+    o.position.set(x, y, z);
+    o.visible = false;
+    escena.add(o);
+    return o;
+  };
+  let etqVecinos = null;
+  if (riberenos) {
+    const cj = new THREE.Box3().setFromObject(riberenos);
+    etqVecinos = etqSuelta("vecinos", cj.min.x + (cj.max.x - cj.min.x) * 0.22, cj.max.y + 20, (cj.min.z + cj.max.z) / 2);
+  }
+  const prt = reglas["KNT-URB-PRT"], vb = reglas["EST-730506"];
+  const equipo = new THREE.Group();
+  if (prt) {
+    const azul = new THREE.MeshStandardMaterial({ color: 0x1d6fd6, emissive: 0x1d6fd6, emissiveIntensity: 0.35 });
+    const mastil = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 70, 12), azul);
+    mastil.position.y = 35;
+    const cabeza = new THREE.Mesh(new THREE.SphereGeometry(20, 20, 14), azul);
+    cabeza.position.y = 80;
+    const furgo = new THREE.Mesh(new THREE.BoxGeometry(34, 18, 16), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    furgo.position.set(28, 9, 0);
+    equipo.add(mastil, cabeza, furgo);
+    equipo.position.copy(prt.grupo.position).add(new THREE.Vector3(170, 0, 90));
+    equipo.visible = false;
+    escena.add(equipo);
+    equipo.etq = etqSuelta("equipo", equipo.position.x, equipo.position.y + 120, equipo.position.z);
+    equipo.etq.element.textContent = "Equipo de guardia en el puente";
+  }
+  const paso = new THREE.Group();
+  if (vb) {
+    for (let i = 0; i < 4; i++) {
+      const cono = new THREE.Mesh(new THREE.ConeGeometry(9, 26, 16), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0xd62828 }));
+      cono.position.set(-45 + i * 30, 13, 70);
+      paso.add(cono);
+    }
+    paso.position.copy(vb.grupo.position);
+    paso.visible = false;
+    escena.add(paso);
+    paso.etq = etqSuelta("paso", paso.position.x, paso.position.y + 70, paso.position.z + 70);
+    paso.etq.element.textContent = "Paso peatonal cortado";
+  }
+  let vecinos = null;  // null: sin plan · "pendiente" · "avisados"
+
   // Vistas: la cuenca entera y Kendal
   const pos = Object.values(reglas).map((rg) => rg.grupo.position);
   const centro = pos.reduce((a, p) => a.add(p.clone()), new THREE.Vector3()).multiplyScalar(1 / pos.length);
@@ -420,6 +470,12 @@ async function visor3D(datos) {
       const pulso = estado >= 2 ? 0.35 + 0.35 * Math.sin((t || 0) / 300) : 0;
       urbano.material.emissive = new THREE.Color(COLOR_ESTADO[estado]).multiplyScalar(pulso);
     }
+    if (riberenos) {
+      // Casas por avisar: laten en naranja; avisadas: verde azulado fijo.
+      const e = vecinos === "pendiente" ? 0.3 + 0.3 * Math.sin((t || 0) / 250) : vecinos === "avisados" ? 0.3 : 0;
+      riberenos.material.color.set(vecinos === "pendiente" ? 0xffb35c : vecinos === "avisados" ? 0x7fd6c8 : 0xffffff);
+      riberenos.material.emissive = new THREE.Color(vecinos === "avisados" ? 0x2a9d8f : 0xff9f1c).multiplyScalar(e);
+    }
     // Las reglas engordan al alejarse para que se vean desde la vista de la cuenca (solo en planta: la altura es el dato).
     etiquetas.domElement.classList.toggle("lejos", cam.position.distanceTo(ctl.target) > 7000);
     for (const rg of Object.values(reglas)) {
@@ -439,9 +495,24 @@ async function visor3D(datos) {
       barrera.visible = etqBarrera.visible = !!d.barreras;
       const montadas = d.barreras === "montadas";
       barrera.material.transparent = !montadas;
-      barrera.material.opacity = montadas ? 1 : 0.5;
+      barrera.material.opacity = montadas ? 1 : 0.85;
+      barrera.material.emissive = new THREE.Color(0xffc800).multiplyScalar(montadas ? 0.55 : 0.4);
       etqBarrera.element.textContent = montadas ? "Barreras montadas" : "Barreras preparadas";
     }
+    const plan = d.plan, hecha = (id) => !!plan && plan.hechas.includes(id);
+    const tiene = (id) => !!plan && plan.tareas.some((t) => t.id === id);
+    vecinos = tiene("vecinos") ? (hecha("vecinos") ? "avisados" : "pendiente") : null;
+    if (etqVecinos) {
+      etqVecinos.visible = !!vecinos;
+      etqVecinos.element.textContent = vecinos === "avisados" ? "Vecinos avisados" : "Calles ribereñas: avisar a los vecinos";
+      etqVecinos.element.classList.toggle("avisados", vecinos === "avisados");
+    }
+    if (equipo.etq) equipo.visible = equipo.etq.visible = hecha("equipo");
+    if (paso.etq) paso.visible = paso.etq.visible = hecha("paso");
+    $("#plan-visor").innerHTML = plan
+      ? `<b>Plan de actuación · ${plan.estado}</b> <small>${plan.hechas.length} de ${plan.tareas.length}</small><ul>`
+        + plan.tareas.map((t) => `<li class="${t.hecha ? "hecha" : ""}">${t.texto}</li>`).join("") + "</ul>"
+      : "";
     const chipEstado = `<span class="chip" style="background:${estado >= 0 ? COLOR_ESTADO[estado] : COLORES.sin_datos}">Kendal · ${est}</span>`;
     for (const el of d.elementos) {
       const rg = reglas[el.id];

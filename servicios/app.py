@@ -433,11 +433,12 @@ def responder(rec_id: str, r: Respuesta, u=Depends(requiere("operador"))):
 # ---------------------------------------------------------------- plan de actuación
 # Lo que hace el técnico cuando acepta una recomendación. Las tareas salen del
 # protocolo de cada estado (las mismas acciones que propone MOD-003, separadas
-# en pasos que se pueden marcar). "barreras_prep" y "barreras" se ven en la maqueta.
+# en pasos que se pueden marcar). La maqueta enseña las barreras, el equipo en el
+# puente, las casas de la ribera (avisadas o no) y el paso cortado.
 TAREAS = {
     1: [("guardia", "Confirmar la disponibilidad del equipo de guardia"),
         ("seguimiento", "Revisar el panel cada 15 minutos")],
-    2: [("guardia", "Confirmar la disponibilidad del equipo de guardia"),
+    2: [("equipo", "Enviar el equipo de guardia a Victoria Bridge"),
         ("barreras_prep", "Llevar las barreras temporales a Victoria Bridge"),
         ("vecinos", "Avisar a los vecinos de las calles ribereñas")],
     3: [("barreras", "Montar las barreras en las dos orillas de Victoria Bridge"),
@@ -473,6 +474,15 @@ def abrir_actuacion(rec: dict, usuario: str):
     auditar("actuacion_abierta", usuario, {"actuacion": E.actuacion["id"], "estado": rec.get("estado_texto"),
                                            "tareas": [t["id"] for t in tareas if not t["hecha"]]})
     guardar_actuacion()
+
+
+def plan_maqueta() -> dict | None:
+    """Lo que la maqueta necesita del plan abierto: qué tareas hay y cuáles están hechas."""
+    a = E.actuacion
+    if not a or a.get("cerrada"):
+        return None
+    return {"estado": a.get("estado"), "tareas": [{"id": t["id"], "texto": t["texto"], "hecha": bool(t.get("hecha"))} for t in a["tareas"]],
+            "hechas": [t["id"] for t in a["tareas"] if t.get("hecha")]}
 
 
 def barreras() -> str | None:
@@ -520,7 +530,7 @@ def maqueta(u=Depends(usuario_actual)):
             else:
                 peor = "ok"
         salida.append({**el, "vivo": vivos, "salud": peor})
-    return respuesta({"elementos": salida, "estado": E.ultimos.get("GD.KENT.state"), "barreras": barreras(),
+    return respuesta({"elementos": salida, "estado": E.ultimos.get("GD.KENT.state"), "barreras": barreras(), "plan": plan_maqueta(),
                       "asbuilt": E.asbuilt, "origen": ESTRUCTURA["origen_coordenadas"]})
 
 

@@ -83,7 +83,7 @@ td.mal { color: var(--alerta); font-weight: 600; }
   font-size: .74rem; color: var(--texto); z-index: 2; pointer-events: none; line-height: 1.6; }
 .leyenda .m { display: inline-block; width: .9rem; height: .5rem; border-radius: 2px; margin: 0 .35rem 0 .2rem; vertical-align: middle; }
 .m.agua { background: #2f7fd0; } .m.aviso { background: #e07000; } .m.alerta { background: #c00000; } .m.max { background: #3a3a3a; }
-.m.prev { background: #ff8a1f; } .m.lluvia { background: #2a9d8f; } .m.barrera { background: #f9c80e; }
+.m.prev { background: #ff8a1f; } .m.lluvia { background: #2a9d8f; } .m.barrera { background: #f9c80e; } .m.vecinos { background: #ff9f1c; } .m.equipo { background: #1d6fd6; }
 .atribucion { position: absolute; bottom: .35rem; right: .6rem; font-size: .66rem; color: #44505c; z-index: 2; pointer-events: none;
   background: rgba(255,255,255,.6); padding: .05rem .4rem; border-radius: 4px; }
 #plano { position: absolute; inset: 0; }
@@ -94,3 +94,16 @@ label select, label input { margin-left: .4rem; padding: .3rem; }
 
 .edad { color: #6b7680; font-size: 0.9em; }
 .etq.barrera { background: #f9c80e; color: #3a2a00; font-weight: 600; pointer-events: none; }
+.etq.vecinos { background: #ff9f1c; color: #3a2200; font-weight: 600; pointer-events: none; }
+.etq.vecinos.avisados { background: #2a9d8f; color: #fff; }
+.etq.equipo { background: #1d6fd6; color: #fff; font-weight: 600; pointer-events: none; }
+.etq.paso { background: #c0392b; color: #fff; font-weight: 600; pointer-events: none; }
+.plan-visor:empty { display: none; }
+.plan-visor { position: absolute; bottom: 1.9rem; right: .7rem; z-index: 2; background: rgba(255,255,255,.94); border-radius: 8px; padding: .45rem .7rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25); border-left: 4px solid var(--aviso); font-size: .8rem; max-width: 18rem; }
+.plan-visor b { color: var(--azul); }
+.plan-visor ul { list-style: none; margin: .25rem 0 0; padding: 0; }
+.plan-visor li { padding: .05rem 0; color: var(--suave); }
+.plan-visor li.hecha { color: var(--texto, #1d2733); }
+.plan-visor li::before { content: "○ "; }
+.plan-visor li.hecha::before { content: "✓ "; color: var(--normal); font-weight: 700; }

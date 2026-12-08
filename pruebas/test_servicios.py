@@ -85,10 +85,12 @@ def test_aceptar_abre_plan_de_actuacion_y_la_maqueta_ve_las_barreras(cliente):
     assert c.post("/api/actuacion/tareas/vecinos", headers=guardia).status_code == 409  # aún no hay plan
     r = c.post("/api/recomendacion/r-aviso/respuesta", json={"decision": "aceptada"}, headers=guardia).json()["datos"]
     plan = r["actuacion"]
-    assert plan["estado"] == "AVISO" and {t["id"] for t in plan["tareas"]} == {"guardia", "barreras_prep", "vecinos"}
+    assert plan["estado"] == "AVISO" and {t["id"] for t in plan["tareas"]} == {"equipo", "barreras_prep", "vecinos"}
     assert c.post("/api/actuacion/tareas/barreras_prep", headers=cab("consulta", "consulta-kent")).status_code == 403
     assert c.post("/api/actuacion/tareas/barreras_prep", headers=guardia).status_code == 200
-    assert c.get("/api/maqueta", headers=guardia).json()["datos"]["barreras"] == "preparadas"
+    maq = c.get("/api/maqueta", headers=guardia).json()["datos"]
+    assert maq["barreras"] == "preparadas"
+    assert maq["plan"]["hechas"] == ["barreras_prep"] and "vecinos" in [t["id"] for t in maq["plan"]["tareas"]]
     # Sube a ALERTA: lo hecho se conserva y aparecen las tareas nuevas
     m.E.recomendacion = {"id": "r-alerta", "estado": 3, "estado_texto": "ALERTA"}
     c.post("/api/recomendacion/r-alerta/respuesta", json={"decision": "aceptada"}, headers=guardia)
@@ -101,7 +103,8 @@ def test_aceptar_abre_plan_de_actuacion_y_la_maqueta_ve_las_barreras(cliente):
     c.post("/api/recomendacion/r-normal/respuesta", json={"decision": "aceptada"}, headers=guardia)
     assert [t["id"] for t in m.E.actuacion["tareas"] if not t["hecha"]] == ["retirar"]
     c.post("/api/actuacion/tareas/retirar", headers=guardia)
-    assert m.E.actuacion["cerrada"] and c.get("/api/maqueta", headers=guardia).json()["datos"]["barreras"] is None
+    maq = c.get("/api/maqueta", headers=guardia).json()["datos"]
+    assert m.E.actuacion["cerrada"] and maq["barreras"] is None and maq["plan"] is None
     eventos = [l for l in (m.REGISTROS / "auditoria.jsonl").read_text(encoding="utf-8").splitlines() if "actuacion" in l or "tarea" in l]
     assert len(eventos) >= 6
 
