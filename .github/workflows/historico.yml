@@ -24,7 +24,7 @@ jobs:
         run: |
           ls -la datos_historicos
           git config user.name "Álvaro Pérez Otero"
-          git config user.email "alvaro@localhost"
+          git config user.email "dalvaropo@gmail.com"
           git add datos_historicos
           git commit -m "Histórico de 15 min de la EA (Hydrology API) desde 2010" || echo "sin cambios"
           git push

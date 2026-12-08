@@ -26,7 +26,7 @@ jobs:
         run: |
           ls -la maqueta/geografia servicios/web/vendor/three/build || true
           git config user.name "Álvaro Pérez Otero"
-          git config user.email "alvaro@localhost"
+          git config user.email "dalvaropo@gmail.com"
           git add maqueta/geografia servicios/web/vendor
           git commit -m "Geografía real de la cuenca (OpenStreetMap, relieve) y three.js local para la maqueta" || echo "sin cambios"
           git pull --rebase

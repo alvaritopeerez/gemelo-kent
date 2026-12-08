@@ -72,7 +72,7 @@ jobs:
           cd capturas
           git init -q -b capturas
           git config user.name "Álvaro Pérez Otero"
-          git config user.email "alvaro@localhost"
+          git config user.email "dalvaropo@gmail.com"
           git add . && git commit -q -m "Capturas de la ejecución ${{ github.run_id }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
 
