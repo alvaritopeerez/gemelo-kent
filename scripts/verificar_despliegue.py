@@ -80,7 +80,9 @@ def a_ms(t):
     return str(int(datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() * 1000))
 
 
-def grafana_con_datos(grafana, uid, env, opcionales=(), limite_s=300):
+# En producción los datos vienen de la API de la EA, que a veces tarda más de 30 s en contestar
+# (el conector marca Q=1 y reintenta): se da margen de sobra antes de dar un panel por vacío.
+def grafana_con_datos(grafana, uid, env, opcionales=(), limite_s=600):
     """Espera a que todos los paneles tengan datos: tras arrancar, el relleno
     histórico tarda un par de minutos en llegar a todas las señales."""
     t0 = time.time()
