@@ -277,7 +277,12 @@ async function visor3D(datos) {
   sol.position.set(-7000, 9000, 5000);
   escena.add(sol);
 
-  const gltf = await new GLTFLoader().loadAsync("/maqueta/kent.gltf");
+  // La maqueta cambia al regenerarla: se pide siempre fresca (glTF y su .bin) para que el
+  // navegador no mezcle una versión guardada en caché con la interfaz nueva.
+  const gestor = new THREE.LoadingManager();
+  const version = Date.now();
+  gestor.setURLModifier((url) => url.includes("/maqueta/") ? `${url}${url.includes("?") ? "&" : "?"}v=${version}` : url);
+  const gltf = await new GLTFLoader(gestor).loadAsync("/maqueta/kent.gltf");
   escena.add(gltf.scene);
   let urbano = null, barrera = null, riberenos = null;
   gltf.scene.traverse((o) => {
