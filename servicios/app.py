@@ -593,6 +593,27 @@ async def eventos(request: Request, u=Depends(usuario_actual)):
 
 
 WEB = RAIZ / "servicios" / "web"
+class SinCacheDeLaWeb:
+    """La interfaz y la maqueta cambian al reconstruir: el navegador debe preguntar siempre
+    (responde 304 si no ha cambiado), para no enseñar una versión vieja tras `arrancar`.
+    Middleware ASGI puro: solo toca las cabeceras y no se mete en el flujo de eventos."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        ruta = scope.get("path", "") if scope["type"] == "http" else ""
+        if not (ruta == "/" or ruta.startswith(("/web/", "/maqueta/"))):
+            return await self.app(scope, receive, send)
+
+        async def enviar(msg):
+            if msg["type"] == "http.response.start":
+                msg["headers"] = [(k, v) for k, v in msg.get("headers", []) if k.lower() != b"cache-control"] + [(b"cache-control", b"no-cache")]
+            await send(msg)
+        await self.app(scope, receive, enviar)
+
+
+app.add_middleware(SinCacheDeLaWeb)
 app.mount("/web", StaticFiles(directory=WEB), name="web")
 app.mount("/maqueta", StaticFiles(directory=RAIZ / "maqueta"), name="maqueta")
 

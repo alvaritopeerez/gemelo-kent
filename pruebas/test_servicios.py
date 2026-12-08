@@ -115,3 +115,9 @@ def test_rechazar_no_abre_plan(cliente):
     c.post("/api/recomendacion/r1/respuesta", json={"decision": "rechazada", "comentario": "falsa alarma"},
            headers=cab("guardia", "guardia-kent"))
     assert m.E.actuacion is None
+
+
+def test_la_web_no_se_queda_en_cache(cliente):
+    c, _ = cliente
+    r = c.get("/web/app.js")
+    assert r.status_code == 200 and r.headers.get("cache-control") == "no-cache"
